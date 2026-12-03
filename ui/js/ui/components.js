@@ -12,6 +12,8 @@ const I = {
   settings: `<svg viewBox="0 0 24 24" ${S} stroke-width="1.85"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
   help: `<svg viewBox="0 0 24 24" ${S} stroke-width="1.85"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 1 1 4.4 2.67c-.9.5-1.5 1.2-1.5 2.33v.5"/><line x1="12" y1="17.5" x2="12" y2="17.51"/></svg>`,
   minimize: `<svg viewBox="0 0 24 24" ${S} stroke-width="1.85"><line x1="6" y1="12" x2="18" y2="12"/></svg>`,
+  maximize: `<svg viewBox="0 0 24 24" ${S} stroke-width="1.85"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>`,
+  restore: `<svg viewBox="0 0 24 24" ${S} stroke-width="1.85"><rect x="5" y="8" width="10" height="10" rx="1.5"/><path d="M9 8V6.5A1.5 1.5 0 0 1 10.5 5H17.5A1.5 1.5 0 0 1 19 6.5V13.5A1.5 1.5 0 0 1 17.5 15H15"/></svg>`,
   close: `<svg viewBox="0 0 24 24" ${S} stroke-width="1.85"><line x1="7" y1="7" x2="17" y2="17"/><line x1="17" y1="7" x2="7" y2="17"/></svg>`,
   check: `<svg viewBox="0 0 24 24" ${S} stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>`,
   alert: `<svg viewBox="0 0 24 24" ${S} stroke-width="1.85"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12" y2="17.01"/></svg>`,
@@ -301,13 +303,37 @@ export function renderHistogram(host, hist, opts = {}) {
 
   const frame = el('div', 'hist-frame');
   const plot = el('div', 'hist-plot');
+  const readout = el('div', 'hist-readout mono');
+  const defaultReadout = '点按或悬停柱条查看区间概率';
+  readout.textContent = defaultReadout;
+  let activeBar = null;
+
   for (const bin of bins) {
     const bar = el('div', 'hist-bar');
+    bar.tabIndex = 0;
     const ratio = clamp((bin.p || 0) / maxP, 0, 1);
     bar.style.height = `${Math.max(2, Math.round(ratio * 100))}%`;
     const mid = ((bin.x0 || 0) + (bin.x1 || 0)) / 2;
-    bar.classList.add(threshold != null && mid >= threshold ? 'above' : 'below');
-    bar.title = `${fmtV(bin.x0, mode)} ~ ${fmtV(bin.x1, mode)} · ${((bin.p || 0) * 100).toFixed(2)}%`;
+    const isBetter = threshold != null && mid >= threshold;
+    bar.classList.add(isBetter ? 'above' : 'below');
+    const probText = `${((bin.p || 0) * 100).toFixed(2)}%`;
+    const rangeText = `${fmtV(bin.x0, mode)} ~ ${fmtV(bin.x1, mode)}`;
+    const statusSuffix = threshold != null ? (isBetter ? '（优于当前）' : '（低于当前）') : '';
+    const detailText = `${rangeText} · 概率 ${probText}${statusSuffix}`;
+    bar.title = `${rangeText} · ${probText}`;
+
+    const selectBar = () => {
+      if (activeBar && activeBar !== bar) activeBar.classList.remove('active');
+      activeBar = bar;
+      bar.classList.add('active');
+      readout.textContent = detailText;
+    };
+    bar.addEventListener('pointerenter', selectBar);
+    bar.addEventListener('click', (event) => {
+      event.stopPropagation();
+      selectBar();
+    });
+    bar.addEventListener('focus', selectBar);
     plot.appendChild(bar);
   }
   frame.appendChild(plot);
@@ -326,6 +352,7 @@ export function renderHistogram(host, hist, opts = {}) {
   const right = el('span', 'hist-axis-label mono', fmtV(max, mode));
   axis.append(left, midLabel, right);
   host.appendChild(axis);
+  host.appendChild(readout);
 
   if (!opts.compact) {
     const legend = el('div', 'hist-legend');

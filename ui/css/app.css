@@ -1589,12 +1589,28 @@ body.dark .pool-hint { border-color: rgba(247, 144, 9, 0.28); }
   min-width: 1px;
   border-radius: 2px 2px 0 0;
   background: var(--hist-bar);
+  cursor: pointer;
   transition: height 0.22s var(--ease-out), background-color 0.2s ease;
 }
 
 .hist-bar.above { background: var(--hist-bar-emph); }
 .hist-bar.below { background: var(--hist-bar-muted); }
-.hist-bar:hover { background: var(--accent); }
+.hist-bar:hover,
+.hist-bar.active { background: var(--accent); }
+
+.hist-readout {
+  font-size: 10.5px;
+  color: var(--ink-secondary);
+  background: var(--bg-well);
+  border: 1px solid var(--border-well);
+  border-radius: 7px;
+  padding: 3px 8px;
+  line-height: 1.35;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
 
 .hist-ref {
   position: absolute;
@@ -2227,6 +2243,236 @@ body.win-resizing[data-resize-edge="ne"] *,
 body.win-resizing[data-resize-edge="sw"],
 body.win-resizing[data-resize-edge="sw"] * {
   cursor: nesw-resize !important;
+}
+
+body.win-maximized .win-resize-handle {
+  display: none;
+}
+
+/* 01 数据接入折叠与历史 UID */
+.data-toggle-btn {
+  flex-shrink: 0;
+  font-size: 11.5px;
+  padding: 3px 7px;
+  border-radius: 7px;
+}
+
+.data-collapsible {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+#cardData.collapsed {
+  padding-top: 10px;
+  padding-bottom: 10px;
+  gap: 7px;
+}
+
+#cardData.collapsed .card-subtitle,
+#cardData.collapsed #dataExtras,
+#cardData.collapsed .data-collapsible {
+  display: none;
+}
+
+#cardData.collapsed .info-well {
+  padding: 7px 10px;
+  gap: 4px;
+}
+
+.uid-history-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.uid-history-label {
+  font-size: 10.5px;
+  color: var(--ink-muted);
+}
+
+.uid-chip {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-icon-btn);
+  background: var(--bg-well);
+  color: var(--ink-secondary);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.uid-chip:hover {
+  background: var(--accent-soft);
+  color: var(--accent-soft-fg);
+  border-color: transparent;
+}
+
+/* 右栏吸顶导航 */
+.right-nav {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.84);
+  border: 1px solid var(--border-card);
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(10px);
+  flex-shrink: 0;
+  overflow-x: auto;
+}
+
+body.dark .right-nav {
+  background: rgba(28, 29, 34, 0.86);
+}
+
+.right-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 12px;
+  font-weight: 550;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.right-nav-btn:hover {
+  color: var(--ink-primary);
+  background: var(--bg-well);
+}
+
+.right-nav-btn.active {
+  background: var(--bg-card);
+  color: var(--accent-soft-fg);
+  font-weight: 650;
+  box-shadow: var(--shadow-knob);
+}
+
+.nav-badge {
+  font-size: 10px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-soft-fg);
+  line-height: 1.5;
+}
+
+/* 卡片右上角工具组与复制按钮 */
+.card-head-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.mini-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border-icon-btn);
+  background: var(--bg-well);
+  color: var(--ink-secondary);
+  font-size: 11px;
+  font-weight: 550;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.mini-icon-btn svg {
+  width: 12px;
+  height: 12px;
+}
+
+.mini-icon-btn:hover {
+  background: var(--bg-btn-sec-hover);
+  color: var(--ink-primary);
+}
+
+.dust-slot-pill {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-soft-fg);
+}
+
+/* 三档保底并排对比 */
+.tier-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.tier-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 7px 9px;
+  border-radius: 9px;
+  border: 1px solid var(--border-well);
+  background: var(--bg-card);
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
+}
+
+.tier-card:hover {
+  border-color: var(--accent);
+}
+
+.tier-card.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.tier-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--ink-primary);
+}
+
+.tier-card-k {
+  font-size: 10px;
+  color: var(--accent-soft-fg);
+}
+
+.tier-card-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  font-size: 10.5px;
+  color: var(--ink-secondary);
+}
+
+@media (max-width: 600px) {
+  .tier-compare-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* 减少动效偏好 */

@@ -10,9 +10,11 @@ namespace RelicForge;
 
 sealed class AppWindow : Form
 {
+    const int WM_GETMINMAXINFO = 0x0024;
     const int WM_NCHITTEST = 0x0084;
     const int WM_NCLBUTTONDOWN = 0x00A1;
     const int WM_DPICHANGED = 0x02E0;
+    const int MONITOR_DEFAULTTONEAREST = 2;
     const int HTCAPTION = 2;
     const int HTCLIENT = 1;
     const int HTLEFT = 10, HTRIGHT = 11, HTTOP = 12, HTTOPLEFT = 13, HTTOPRIGHT = 14;
@@ -26,9 +28,31 @@ sealed class AppWindow : Form
     const int MAX_BASE_W = 3000;
     const int MAX_BASE_H = 2000;
 
+    [StructLayout(LayoutKind.Sequential)] struct POINT { public int x, y; }
+    [StructLayout(LayoutKind.Sequential)] struct RECT { public int left, top, right, bottom; }
+    [StructLayout(LayoutKind.Sequential)]
+    struct MINMAXINFO
+    {
+        public POINT ptReserved;
+        public POINT ptMaxSize;
+        public POINT ptMaxPosition;
+        public POINT ptMinTrackSize;
+        public POINT ptMaxTrackSize;
+    }
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
+    struct MONITORINFO
+    {
+        public int cbSize;
+        public RECT rcMonitor;
+        public RECT rcWork;
+        public int dwFlags;
+    }
+
     [DllImport("user32.dll")] static extern bool ReleaseCapture();
     [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
     [DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr hWnd);
+    [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr hwnd, int dwFlags);
+    [DllImport("user32.dll", CharSet = CharSet.Auto)] static extern bool GetMonitorInfo(IntPtr hMonitor, ref MONITORINFO lpmi);
     [DllImport("user32.dll", SetLastError = true)]
     static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
@@ -49,6 +73,7 @@ sealed class AppWindow : Form
     bool _readyFromUi;
     bool _closingForShot;
     bool _applyingScale;
+    bool _lastMaximized;
     bool _windowOpActive;
     string _windowOpMode = "";
     string _windowOpEdge = "";
@@ -69,7 +94,7 @@ sealed class AppWindow : Form
         Text = "圣遗物工坊";
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.None;
-        MaximizeBox = false;
+        MaximizeBox = !opt.ShotMode;
         MinimizeBox = true;
         ShowInTaskbar = true;
         KeyPreview = true;
@@ -103,9 +128,20 @@ sealed class AppWindow : Form
 
         Load += (_, _) => InitWebViewAsync();
         ResizeEnd += (_, _) => SyncBaseSizeFromClient();
+        SizeChanged += (_, _) => OnWindowSizeChanged();
         Deactivate += (_, _) => EndWindowOp();
         FormClosing += OnFormClosing;
         FormClosed += (_, _) => AppPaths.Log("窗口已关闭");
+    }
+
+    void OnWindowSizeChanged()
+    {
+        bool maximized = WindowState == FormWindowState.Maximized;
+        if (maximized == _lastMaximized) return;
+        _lastMaximized = maximized;
+        ApplyChrome();
+        SyncWebViewBounds();
+        SendWindowState();
     }
 
     /// 当前窗口所在显示器的实际 DPI（句柄未创建时回退 DeviceDpi）。
@@ -129,7 +165,7 @@ sealed class AppWindow : Form
         get
         {
             var cp = base.CreateParams;
-            cp.Style |= 0x00020000 /* WS_MINIMIZEBOX */ | 0x00080000 /* WS_SYSMENU */;
+            cp.Style |= 0x00020000 /* WS_MINIMIZEBOX */ | 0x00010000 /* WS_MAXIMIZEBOX */ | 0x00080000 /* WS_SYSMENU */;
             return cp;
         }
     }
@@ -303,6 +339,30 @@ sealed class AppWindow : Form
             return;
         }
 
+        if (m.Msg == WM_GETMINMAXINFO)
+        {
+            base.WndProc(ref m);
+            try
+            {
+                IntPtr mon = MonitorFromWindow(Handle, MONITOR_DEFAULTTONEAREST);
+                if (mon != IntPtr.Zero)
+                {
+                    var mi = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
+                    if (GetMonitorInfo(mon, ref mi))
+                    {
+                        var mmi = Marshal.PtrToStructure<MINMAXINFO>(m.LParam);
+                        mmi.ptMaxPosition.x = Math.Abs(mi.rcWork.left - mi.rcMonitor.left);
+                        mmi.ptMaxPosition.y = Math.Abs(mi.rcWork.top - mi.rcMonitor.top);
+                        mmi.ptMaxSize.x = Math.Abs(mi.rcWork.right - mi.rcWork.left);
+                        mmi.ptMaxSize.y = Math.Abs(mi.rcWork.bottom - mi.rcWork.top);
+                        Marshal.StructureToPtr(mmi, m.LParam, true);
+                    }
+                }
+            }
+            catch { }
+            return;
+        }
+
         if (m.Msg == WM_NCHITTEST && WindowState == FormWindowState.Normal && !_opt.ShotMode)
         {
             base.WndProc(ref m);
@@ -373,7 +433,7 @@ sealed class AppWindow : Form
             if (Environment.OSVersion.Version.Build < 22000) return;
             int darkMode = _dark ? 1 : 0;
             DwmSetWindowAttribute(Handle, 20, ref darkMode, 4);
-            int corner = 2; // DWMWCP_ROUND
+            int corner = WindowState == FormWindowState.Maximized ? 1 : 2; // DWMWCP_DONOTROUND / DWMWCP_ROUND
             DwmSetWindowAttribute(Handle, 33, ref corner, 4);
             int border = _dark ? 0x002E2B29 : 0x00E5E0DC;
             DwmSetWindowAttribute(Handle, 34, ref border, 4);
@@ -570,13 +630,23 @@ sealed class AppWindow : Form
             }
             catch { statePart = "null"; }
         }
+        bool maximized = WindowState == FormWindowState.Maximized;
+        _lastMaximized = maximized;
         string payload =
             "{\"type\":\"init\",\"dark\":" + (_dark ? "true" : "false") +
             ",\"version\":" + JsonSerializer.Serialize(VersionString()) +
             ",\"shotMode\":" + (_opt.ShotMode ? "true" : "false") +
+            ",\"maximized\":" + (maximized ? "true" : "false") +
             ",\"state\":" + statePart + "}";
         SendRawDeferred(payload);
         AppPaths.Log("已下发 init");
+    }
+
+    void SendWindowState()
+    {
+        if (!_webReady || IsDisposed) return;
+        bool maximized = WindowState == FormWindowState.Maximized;
+        SendRawDeferred(JsonSerializer.Serialize(new { type = "windowState", maximized }));
     }
 
     static string VersionString()
@@ -596,6 +666,8 @@ sealed class AppWindow : Form
             string payload =
                 "{\"type\":\"enkaResult\",\"ok\":true,\"uid\":" + JsonSerializer.Serialize(r.Uid) +
                 ",\"cached\":" + (r.Cached ? "true" : "false") +
+                ",\"stale\":" + (r.Stale ? "true" : "false") +
+                ",\"staleReason\":" + JsonSerializer.Serialize(r.StaleReason ?? "") +
                 ",\"ttl\":" + r.Ttl +
                 ",\"fetchedAt\":" + r.FetchedAt +
                 ",\"data\":" + r.RawJson + "}";
@@ -724,6 +796,16 @@ sealed class AppWindow : Form
 
                 case "minimize":
                     WindowState = FormWindowState.Minimized;
+                    break;
+
+                case "toggleMaximize":
+                    if (!_opt.ShotMode)
+                    {
+                        EndWindowOp();
+                        WindowState = WindowState == FormWindowState.Maximized
+                            ? FormWindowState.Normal
+                            : FormWindowState.Maximized;
+                    }
                     break;
 
                 case "close":

@@ -74,12 +74,14 @@ export function initWindowFrame({
   forceEnable = false,
 } = {}) {
   if (!bridge || (!bridge.isWebView && !forceEnable)) {
-    return { destroy() {} };
+    return { setMaximized() {}, destroy() {} };
   }
 
   const handles = [];
   const cleanups = [];
   let activeOp = null;
+
+  const isMaximized = () => Boolean(doc.body?.classList?.contains('win-maximized'));
 
   const cancelRaf = (id) => {
     if (!id) return;
@@ -165,6 +167,7 @@ export function initWindowFrame({
     handles.push(handle);
 
     const onHandlePointerDown = (event) => {
+      if (isMaximized()) return;
       if (event.isPrimary === false) return;
       if (event.pointerType === 'mouse' && event.button !== 0) return;
       event.preventDefault?.();
@@ -175,7 +178,7 @@ export function initWindowFrame({
     cleanups.push(() => handle.removeEventListener('pointerdown', onHandlePointerDown));
   }
 
-  // 顶栏拖动：鼠标沿用原生 WM_NCLBUTTONDOWN；触屏/笔走统一坐标管线
+  // 顶栏拖动：鼠标沿用原生 WM_NCLBUTTONDOWN；触屏/笔走统一坐标管线；双击顶栏切换最大化
   if (topbar) {
     const onTopbarPointerDown = (event) => {
       if (event.isPrimary === false) return;
@@ -187,16 +190,25 @@ export function initWindowFrame({
         return;
       }
 
+      if (isMaximized()) return;
       event.preventDefault?.();
       startPointerOp(event, topbar, 'move', '');
     };
+    const onTopbarDblClick = (event) => {
+      if (isInteractiveTarget(event.target) || isResizeHandleTarget(event.target)) return;
+      bridge.toggleMaximize?.();
+    };
     topbar.addEventListener('pointerdown', onTopbarPointerDown);
-    cleanups.push(() => topbar.removeEventListener('pointerdown', onTopbarPointerDown));
+    topbar.addEventListener('dblclick', onTopbarDblClick);
+    cleanups.push(() => {
+      topbar.removeEventListener('pointerdown', onTopbarPointerDown);
+      topbar.removeEventListener('dblclick', onTopbarDblClick);
+    });
   }
 
   // 触屏/笔边缘加宽捕获兜底
   const onWinPointerDownCapture = (event) => {
-    if (activeOp) return;
+    if (activeOp || isMaximized()) return;
     if (event.isPrimary === false) return;
     if (!event.pointerType || event.pointerType === 'mouse') return;
     if (isResizeHandleTarget(event.target) || isInteractiveTarget(event.target)) return;
@@ -217,12 +229,12 @@ export function initWindowFrame({
 
     const t = touches[0];
     const inTopbar = Boolean(topbar && (event.target === topbar || topbar.contains?.(event.target)));
-    const onHandle = isResizeHandleTarget(event.target);
-    const onEdge = Boolean(
+    const onHandle = !isMaximized() && isResizeHandleTarget(event.target);
+    const onEdge = !isMaximized() && Boolean(
       t && detectTouchEdge(t.clientX, t.clientY, win.innerWidth, win.innerHeight)
     );
 
-    if (onHandle || inTopbar || onEdge) {
+    if (onHandle || (inTopbar && !isMaximized()) || onEdge) {
       event.preventDefault?.();
     }
   };
@@ -306,6 +318,10 @@ export function initWindowFrame({
   });
 
   return {
+    setMaximized(maximized) {
+      if (maximized && activeOp) finishOp(false);
+      doc.body?.classList?.toggle('win-maximized', Boolean(maximized));
+    },
     destroy() {
       finishOp(false);
       for (const fn of cleanups) {

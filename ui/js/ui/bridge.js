@@ -234,6 +234,10 @@ export function createBridge() {
     if (webview) rawPost({ cmd: 'minimize' });
   }
 
+  function toggleMaximize() {
+    if (webview) rawPost({ cmd: 'toggleMaximize' });
+  }
+
   function close() {
     if (webview) rawPost({ cmd: 'close' });
   }
@@ -279,6 +283,7 @@ export function createBridge() {
     windowOpRebase,
     windowOpEnd,
     minimize,
+    toggleMaximize,
     close,
     log,
     openUrl,

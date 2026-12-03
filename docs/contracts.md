@@ -77,7 +77,7 @@ UI 里 `const post = (msg) => window.chrome.webview.postMessage(msg)`。
 | `windowOpMove` | `{dx, dy}` | 推送相对起点的 CSS/DIP 偏移量，C# 按比例换算并 `SetWindowPos` 更新 |
 | `windowOpRebase` | `{}` | 跨屏 DPI 变化时重定拖动/缩放基准矩形 |
 | `windowOpEnd` | `{}` | 结束当前窗口拖动/缩放并同步 base DIP 尺寸与 `window.json` |
-| `minimize` / `close` | `{}` | 窗口控制 |
+| `minimize` / `toggleMaximize` / `close` | `{}` | 窗口最小化、最大化/还原切换、关闭 |
 | `openUrl` | `{url}` | 用系统浏览器打开外链（只允许 https://） |
 | `log` | `{text, level}` | 写 C# 调试日志（见 `%APPDATA%\relic-forge\app.log`） |
 | `screenshotReady` | `{ok,error?}` | 仅截图模式：UI 完成渲染后告知 C# 可截图 |
@@ -86,8 +86,9 @@ UI 里 `const post = (msg) => window.chrome.webview.postMessage(msg)`。
 
 | type | 形状 | 说明 |
 |---|---|---|
-| `init` | `{type:'init', dark:boolean, version:string, state:object|null, shotMode?:string\|null}` | 首帧后下发；`state` 是上次保存的 UI 状态 |
-| `enkaResult` | `{type:'enkaResult', ok:boolean, uid, data?:object, error?:{code:string,message:string,retryAfter?:number}, cached:boolean, fetchedAt:number, ttl:number}` | `data` 为 Enka 原始 JSON 对象 |
+| `init` | `{type:'init', dark:boolean, version:string, maximized?:boolean, state:object|null, shotMode?:string\|null}` | 首帧后下发；`state` 是上次保存的 UI 状态 |
+| `windowState` | `{type:'windowState', maximized:boolean}` | 窗口最大化/还原状态变更通知 |
+| `enkaResult` | `{type:'enkaResult', ok:boolean, uid, data?:object, error?:{code:string,message:string,retryAfter?:number}, cached:boolean, stale?:boolean, staleReason?:string, fetchedAt:number, ttl:number}` | `data` 为 Enka 原始 JSON 对象（联网失败且存在磁盘缓存时 `stale=true` 自动回退） |
 | `fileResult` | `{type:'fileResult', ok:boolean, name?:string, content?:string, error?:string}` | 文件读取结果 |
 | `toast` | `{type:'toast', text, level:'info'\|'ok'\|'warn'\|'error'}` | 顶栏下方浮层提示 |
 | `stateSaved` | `{type:'stateSaved', ok:boolean}` | 可选 |

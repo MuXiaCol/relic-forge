@@ -13,6 +13,8 @@ sealed class EnkaFetchResult
     public int Ttl;
     public long FetchedAt;
     public bool Cached;
+    public bool Stale;
+    public string StaleReason;
     public string ErrorCode;
     public string ErrorMessage;
     public int RetryAfter;
@@ -53,22 +55,20 @@ sealed class EnkaClient
             return res;
         }
 
+        var staleCache = TryReadCache(uid);
+
         // ---- 磁盘缓存：严格按接口 ttl ----
-        if (!force)
+        if (!force && staleCache != null)
         {
-            var cached = TryReadCache(uid);
-            if (cached != null)
+            long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            if (now < staleCache.Value.FetchedAt + (long)staleCache.Value.Ttl * 1000)
             {
-                long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-                if (now < cached.Value.FetchedAt + (long)cached.Value.Ttl * 1000)
-                {
-                    res.Ok = true;
-                    res.RawJson = cached.Value.Raw;
-                    res.Ttl = cached.Value.Ttl;
-                    res.FetchedAt = cached.Value.FetchedAt;
-                    res.Cached = true;
-                    return res;
-                }
+                res.Ok = true;
+                res.RawJson = staleCache.Value.Raw;
+                res.Ttl = staleCache.Value.Ttl;
+                res.FetchedAt = staleCache.Value.FetchedAt;
+                res.Cached = true;
+                return res;
             }
         }
 
@@ -127,7 +127,7 @@ sealed class EnkaClient
             };
             if (resp.StatusCode == HttpStatusCode.TooManyRequests && resp.Headers.RetryAfter?.Delta is TimeSpan ra)
                 res.RetryAfter = (int)ra.TotalSeconds;
-            return res;
+            return FallbackOrError(res, staleCache);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -139,20 +139,39 @@ sealed class EnkaClient
         {
             res.ErrorCode = "timeout";
             res.ErrorMessage = "连接 Enka 超时，请检查网络后重试";
-            return res;
+            return FallbackOrError(res, staleCache);
         }
         catch (HttpRequestException ex)
         {
             res.ErrorCode = "network";
             res.ErrorMessage = "无法连接 Enka.Network：" + ex.Message;
-            return res;
+            return FallbackOrError(res, staleCache);
         }
         catch (Exception ex)
         {
             res.ErrorCode = "network";
             res.ErrorMessage = "请求失败：" + ex.Message;
-            return res;
+            return FallbackOrError(res, staleCache);
         }
+    }
+
+    static EnkaFetchResult FallbackOrError(EnkaFetchResult res, CacheEntry? staleCache)
+    {
+        if (staleCache != null && res.ErrorCode is "timeout" or "network" or "rate_limited" or "server")
+        {
+            return new EnkaFetchResult
+            {
+                Ok = true,
+                Uid = res.Uid,
+                RawJson = staleCache.Value.Raw,
+                Ttl = staleCache.Value.Ttl,
+                FetchedAt = staleCache.Value.FetchedAt,
+                Cached = true,
+                Stale = true,
+                StaleReason = res.ErrorMessage,
+            };
+        }
+        return res;
     }
 
     readonly record struct CacheEntry(string Raw, int Ttl, long FetchedAt);

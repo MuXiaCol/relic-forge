@@ -9,12 +9,14 @@ import {
   el, clear, icon, iconHtml,
 } from './components.js';
 import {
-  fmtSlot, fmtDuration, DUST_TIER_LABELS, OBJECTIVE_LABELS, clamp,
+  fmtSlot, fmtDuration, fmtWin, fmtDeltaValue, fmtNum, fmtMain,
+  DUST_TIER_LABELS, DUST_TIER_K, OBJECTIVE_LABELS, clamp,
 } from './format.js';
 import {
   initRender, renderAll, renderTopbar, renderDataCard, renderProfileCard,
   renderMainsPool, renderThresholds, renderSettingsCard, renderDustCard,
-  renderSynthCard, renderRankCard, renderThemeIcon, syncRuleControls,
+  renderSynthCard, renderRankCard, renderThemeIcon, renderMaximizeIcon,
+  renderRightNav, syncRuleControls,
   fillSettingsModalInfo, buildAnalysisDetail, isUsablePiece, getPath,
   applyWeightVisibility, renderSetBonusDetected,
 } from './render.js';
@@ -57,6 +59,7 @@ const els = {
   btnSettings: $('btnSettings'),
   btnHelp: $('btnHelp'),
   btnMin: $('btnMin'),
+  btnMax: $('btnMax'),
   btnClose: $('btnClose'),
   pillStatus: $('pillStatus'),
   pillStatusText: $('pillStatusText'),
@@ -69,6 +72,9 @@ const els = {
   colResizer: $('colResizer'),
 
   cardData: $('cardData'),
+  btnToggleDataCard: $('btnToggleDataCard'),
+  dataCollapsible: $('dataCollapsible'),
+  uidHistoryRow: $('uidHistoryRow'),
   dataStatus: $('dataStatus'),
   dataPrimary: $('dataPrimary'),
   dataExtras: $('dataExtras'),
@@ -123,8 +129,15 @@ const els = {
   dataVersion: $('dataVersion'),
   engineModeText: $('engineModeText'),
 
+  rightNav: $('rightNav'),
+  navBadgeDust: $('navBadgeDust'),
+  navBadgeSynth: $('navBadgeSynth'),
+  navBadgeRank: $('navBadgeRank'),
+
   cardDust: $('cardDust'),
   dustStatus: $('dustStatus'),
+  dustViewSeg: $('dustViewSeg'),
+  btnCopyDust: $('btnCopyDust'),
   dustSlots: $('dustSlots'),
   dustInfo: $('dustInfo'),
   dustInfoPrimary: $('dustInfoPrimary'),
@@ -133,6 +146,7 @@ const els = {
 
   cardSynth: $('cardSynth'),
   synthStatus: $('synthStatus'),
+  btnCopySynth: $('btnCopySynth'),
   synthSlots: $('synthSlots'),
   synthCostInfo: $('synthCostInfo'),
   btnSolveSynth: $('btnSolveSynth'),
@@ -141,6 +155,7 @@ const els = {
 
   cardRank: $('cardRank'),
   rankStatus: $('rankStatus'),
+  btnCopyRank: $('btnCopyRank'),
   rankTabs: $('rankTabs'),
   btnSolveRank: $('btnSolveRank'),
   rankList: $('rankList'),
@@ -152,10 +167,12 @@ const state = {
   adapter: null,
   constants: null,
   theme: 'light',
+  windowMaximized: false,
   flags,
   snapshot: null,
   data: { status: 'idle', error: null, errorDismissed: false, source: null, showcaseCount: null, libCount: null },
   lastUid: '',
+  recentUids: [],
   selectedAvatarId: null,
   avatarProfiles: {},
   savedProfiles: {},
@@ -168,8 +185,16 @@ const state = {
   dust: { status: 'idle', slot: 'flower', rows: [], error: null, elapsedMs: null },
   synth: { bySlot: {}, token: 0 },
   rank: { status: 'idle', activeTab: 'dust', data: { dust: [], synth: [] }, stale: false, token: 0 },
-  ui: { expandedDust: null, dustCombo: {}, expandedSynth: null, showAllWeights: false },
-  cache: { dust: new Map() },
+  ui: {
+    expandedDust: null,
+    dustCombo: {},
+    expandedSynth: null,
+    showAllWeights: false,
+    dataCollapsed: false,
+    rightView: 'all',
+    dustView: 'slot',
+  },
+  cache: { dust: new Map(), tierCompare: new Map() },
   recomputeToken: 0,
   booted: false,
   persistedApplied: false,
@@ -177,13 +202,14 @@ const state = {
 };
 
 const bridge = createBridge();
-const view = { state, els, bridge, adapter: null };
+const view = { state, els, bridge, adapter: null, getTierCompare };
 initRender(view);
 
 let saveDebounce = null;
 let dustRecomputeDebounce = null;
 let readyTimer = 0;
 let readySent = false;
+let windowFrame = null;
 
 /* ============================== 启动 ============================== */
 
@@ -231,6 +257,8 @@ async function boot() {
   state.constants = adapter.constants;
   view.adapter = adapter;
   state.initMessage = initMsg;
+  state.windowMaximized = Boolean(initMsg?.maximized);
+  windowFrame?.setMaximized?.(state.windowMaximized);
   bridge.log(`UI 启动：engine=${adapter.mode}，mock=${flags.mock}，demo=${flags.demo}，uid=${flags.uid || '-'}`);
 
   applyPersisted(initMsg?.state);
@@ -360,12 +388,17 @@ function applyPersisted(savedInput) {
   state.savedProfiles = saved.profiles && typeof saved.profiles === 'object' ? saved.profiles : {};
   state.savedProfileMeta = saved.profileMeta && typeof saved.profileMeta === 'object' ? saved.profileMeta : {};
   state.lastUid = saved.lastUid ? String(saved.lastUid) : '';
+  state.recentUids = Array.isArray(saved.recentUids)
+    ? saved.recentUids.map(String).filter((u) => /^\d{9,10}$/.test(u)).slice(0, 5)
+    : [];
   state.selectedAvatarId = saved.selectedAvatarId != null ? String(saved.selectedAvatarId) : null;
   const defaults = state.constants?.DEFAULT_RULES || {};
   state.rules = { ...defaults, ...(saved.rules && typeof saved.rules === 'object' ? saved.rules : {}) };
   state.activeSlot = SLOTS.includes(saved.activeSlot) ? saved.activeSlot : 'flower';
   state.activeSynthSlot = SLOTS.includes(saved.activeSynthSlot) ? saved.activeSynthSlot : 'sands';
   state.rank.activeTab = saved.rankTab === 'synth' ? 'synth' : 'dust';
+  state.ui.rightView = ['all', 'dust', 'synth', 'rank'].includes(saved.rightView) ? saved.rightView : 'all';
+  state.ui.dustView = saved.dustView === 'avatar' ? 'avatar' : 'slot';
   const savedWidth = Number(saved.colLeftWidth);
   state.leftWidth = Number.isFinite(savedWidth) ? clamp(savedWidth, 320, 520) : 372;
   applyLeftWidth();
@@ -373,6 +406,7 @@ function applyPersisted(savedInput) {
   if (els.uidInput) els.uidInput.value = state.lastUid;
   state.persistedApplied = true;
   renderThemeIcon();
+  renderMaximizeIcon();
   renderTopbar();
 }
 
@@ -396,6 +430,7 @@ function schedulePersist() {
       }
       const payload = {
         lastUid: state.snapshot?.uid || state.lastUid || '',
+        recentUids: state.recentUids,
         selectedAvatarId: state.selectedAvatarId,
         profiles,
         profileMeta,
@@ -404,6 +439,8 @@ function schedulePersist() {
         activeSlot: state.activeSlot,
         activeSynthSlot: state.activeSynthSlot,
         rankTab: state.rank.activeTab,
+        rightView: state.ui.rightView,
+        dustView: state.ui.dustView,
         colLeftWidth: state.leftWidth,
       };
       // 同步一份到内存，重载示例/切换快照时不会把用户刚改的流派冲掉
@@ -432,6 +469,7 @@ function applySnapshot(snapshot, { source = 'demo', showcaseCount = null, libCou
   };
   state.lastUid = snapshot.uid ? String(snapshot.uid) : state.lastUid;
   state.cache.dust.clear();
+  state.cache.tierCompare.clear();
   state.synth = { bySlot: {}, token: state.synth.token + 1 };
   state.rank = { status: 'idle', activeTab: state.rank.activeTab, data: { dust: [], synth: [] }, stale: false, token: state.rank.token + 1 };
   state.ui = {
@@ -439,6 +477,9 @@ function applySnapshot(snapshot, { source = 'demo', showcaseCount = null, libCou
     dustCombo: {},
     expandedSynth: null,
     showAllWeights: Boolean(state.ui.showAllWeights),
+    dataCollapsed: flags.scene !== 'data',
+    rightView: state.ui.rightView || 'all',
+    dustView: state.ui.dustView === 'avatar' ? 'avatar' : 'slot',
   };
   state.avatarProfiles = {};
 
@@ -514,16 +555,24 @@ async function fetchUid(uid, options = {}) {
     snapshot.ttl = Number(result.ttl) > 0 ? Number(result.ttl) : snapshot.ttl;
     snapshot.fetchedAt = Number(result.fetchedAt) > 0 ? Number(result.fetchedAt) : Date.now();
     snapshot.cached = Boolean(result.cached);
+    snapshot.stale = Boolean(result.stale);
+    snapshot.staleReason = result.staleReason ? String(result.staleReason) : '';
+    state.recentUids = [id, ...(state.recentUids || []).filter((u) => u !== id)].slice(0, 5);
     applySnapshot(snapshot, {
       source: 'uid',
       showcaseCount: merged ? merged.showcaseCount : snapshot.avatars.length,
       libCount: merged ? merged.libCount : state.charLibStats.count,
     });
     if (!silent) {
-      const libText = merged && merged.libCount > merged.showcaseCount ? `，本地库合并 ${merged.libCount} 名` : '';
-      toast(`已拉取 ${snapshot.nickname || '玩家'} 的展柜${snapshot.cached ? '（命中缓存）' : ''}${libText}`, 'ok');
+      if (snapshot.stale) {
+        toast(`联网失败（${snapshot.staleReason || '网络不可用'}），已回退加载上次本地缓存`, 'warn', { duration: 7000 });
+      } else {
+        const libText = merged && merged.libCount > merged.showcaseCount ? `，本地库合并 ${merged.libCount} 名` : '';
+        toast(`已拉取 ${snapshot.nickname || '玩家'} 的展柜${snapshot.cached ? '（命中缓存）' : ''}${libText}`, 'ok');
+      }
     }
   } catch (err) {
+    state.ui.dataCollapsed = false;
     state.data = { ...state.data, status: 'error', error: err?.message || String(err), errorDismissed: false };
     renderTopbar();
     renderDataCard();
@@ -664,6 +713,7 @@ function selectAvatar(avatarId) {
   state.ui.expandedDust = null;
   state.ui.expandedSynth = null;
   state.cache.dust.clear();
+  state.cache.tierCompare.clear();
   renderProfileCard({ full: true });
   renderDustCard();
   renderSynthCard();
@@ -828,14 +878,27 @@ let dustProgress = null;
 async function recomputeDust() {
   const token = ++state.recomputeToken;
   dustRecomputeDebounce?.cancel?.();
+  const dustView = state.ui?.dustView === 'avatar' ? 'avatar' : 'slot';
   if (!state.snapshot || !state.adapter) {
     state.dust = { status: 'idle', slot: state.activeSlot, rows: [], error: null, elapsedMs: null };
     renderDustCard();
     return;
   }
   const slot = state.activeSlot;
-  const candidates = state.snapshot.avatars.filter((avatar) => isUsablePiece(avatar, slot));
-  if (!candidates.length) {
+  const tasks = [];
+  if (dustView === 'avatar') {
+    const avatar = selectedAvatar();
+    if (avatar) {
+      for (const s of SLOTS) {
+        if (isUsablePiece(avatar, s)) tasks.push({ avatar, slot: s });
+      }
+    }
+  } else {
+    for (const avatar of state.snapshot.avatars) {
+      if (isUsablePiece(avatar, slot)) tasks.push({ avatar, slot });
+    }
+  }
+  if (!tasks.length) {
     state.dust = { status: 'ready', slot, rows: [], error: null, elapsedMs: 0 };
     renderDustCard();
     return;
@@ -844,21 +907,26 @@ async function recomputeDust() {
   renderDustCard();
 
   if (!dustProgress) dustProgress = createCardProgress(els.cardDust);
-  dustProgress.start(`分析 ${fmtSlot(slot)} · 0/${candidates.length}`);
+  const progressTitle = dustView === 'avatar'
+    ? `分析 ${selectedAvatar()?.name || '当前角色'} · 0/${tasks.length}`
+    : `分析 ${fmtSlot(slot)} · 0/${tasks.length}`;
+  dustProgress.start(progressTitle);
   pulseGlobalProgress(1000);
 
   const rows = [];
   const started = performance.now();
   try {
-    for (let i = 0; i < candidates.length; i += 1) {
+    for (let i = 0; i < tasks.length; i += 1) {
       if (token !== state.recomputeToken) { dustProgress.hide(); return; }
-      const avatar = candidates[i];
+      const item = tasks[i];
+      const avatar = item.avatar;
+      const itemSlot = item.slot;
       const entry = ensureEntry(avatar);
       if (!entry?.profile) continue;
-      // 先让进度文案渲染出来，再进入同步计算（真实引擎单槽分析可能较慢）
-      dustProgress.set(i / candidates.length, `分析 ${i + 1}/${candidates.length} · ${avatar.name}…`);
+      const label = dustView === 'avatar' ? fmtSlot(itemSlot) : avatar.name;
+      dustProgress.set(i / tasks.length, `分析 ${i + 1}/${tasks.length} · ${label}…`);
       await tick();
-      const cacheKey = dustCacheKey(avatar, entry.profile, slot);
+      const cacheKey = dustCacheKey(avatar, entry.profile, itemSlot);
       let analysis = state.cache.dust.get(cacheKey);
       if (!analysis) {
         const engineCtx = state.adapter.createContext({
@@ -867,7 +935,7 @@ async function recomputeDust() {
           profile: entry.profile,
           rules: state.rules,
         });
-        const result = state.adapter.analyzeDustSlot(engineCtx, slot);
+        const result = state.adapter.analyzeDustSlot(engineCtx, itemSlot);
         analysis = result?.pieces?.[0]?.analysis || null;
         if (analysis) {
           if (state.cache.dust.size > 240) state.cache.dust.clear();
@@ -878,22 +946,26 @@ async function recomputeDust() {
         rows.push({
           avatar,
           profile: entry.profile,
-          piece: avatar.artifacts[slot],
+          piece: avatar.artifacts[itemSlot],
           analysis,
           targetIndex: analysis.bestIndex ?? 0,
         });
       }
-      dustProgress.set((i + 1) / candidates.length, `分析 ${i + 1}/${candidates.length} · ${avatar.name}`);
+      dustProgress.set((i + 1) / tasks.length, `分析 ${i + 1}/${tasks.length} · ${label}`);
       await tick();
     }
     if (token !== state.recomputeToken) { dustProgress.hide(); return; }
-    const selectedId = String(state.selectedAvatarId);
-    rows.sort((a, b) => {
-      const aSel = String(a.avatar.avatarId) === selectedId ? 1 : 0;
-      const bSel = String(b.avatar.avatarId) === selectedId ? 1 : 0;
-      if (aSel !== bSel) return bSel - aSel;
-      return (b.analysis?.scorePerCost || 0) - (a.analysis?.scorePerCost || 0);
-    });
+    if (dustView === 'avatar') {
+      rows.sort((a, b) => (b.analysis?.scorePerCost || 0) - (a.analysis?.scorePerCost || 0));
+    } else {
+      const selectedId = String(state.selectedAvatarId);
+      rows.sort((a, b) => {
+        const aSel = String(a.avatar.avatarId) === selectedId ? 1 : 0;
+        const bSel = String(b.avatar.avatarId) === selectedId ? 1 : 0;
+        if (aSel !== bSel) return bSel - aSel;
+        return (b.analysis?.scorePerCost || 0) - (a.analysis?.scorePerCost || 0);
+      });
+    }
     state.dust = {
       status: 'ready',
       slot,
@@ -911,6 +983,56 @@ async function recomputeDust() {
     toast(`启圣之尘分析失败：${err?.message || err}`, 'error', { duration: 6000 });
     console.error(err);
   }
+}
+
+function getTierCompare(row, activeCombo) {
+  if (!row || !state.snapshot || !state.adapter) return null;
+  const targetKeys = Array.isArray(activeCombo?.targets) ? activeCombo.targets.map(String) : [];
+  const targetSig = targetKeys.slice().sort().join(',');
+  const cacheKey = [
+    row.avatar.avatarId,
+    row.piece.slot,
+    targetSig,
+    hashString(JSON.stringify(row.profile)),
+    hashString(JSON.stringify({ ...state.rules, dustTier: '*' })),
+  ].join('|');
+  const cached = state.cache.tierCompare.get(cacheKey);
+  if (cached) return cached;
+
+  const currentTier = state.rules.dustTier || 'normal';
+  const tiers = ['normal', 'advanced', 'oracle'].map((tier) => {
+    let matched = null;
+    if (tier === currentTier && activeCombo) {
+      matched = activeCombo;
+    } else {
+      try {
+        const engineCtx = state.adapter.createContext({
+          snapshot: state.snapshot,
+          avatar: row.avatar,
+          profile: row.profile,
+          rules: { ...state.rules, dustTier: tier },
+        });
+        const res = state.adapter.analyzeDustSlot(engineCtx, row.piece.slot);
+        const analysis = res?.pieces?.[0]?.analysis || null;
+        const combos = Array.isArray(analysis?.combos) ? analysis.combos : (analysis ? [analysis] : []);
+        matched = combos.find((c) => (c.targets || []).map(String).slice().sort().join(',') === targetSig)
+          || combos[analysis?.bestIndex ?? 0]
+          || analysis;
+      } catch {
+        matched = null;
+      }
+    }
+    return {
+      tier,
+      label: DUST_TIER_LABELS[tier] || tier,
+      k: DUST_TIER_K[tier] || 2,
+      analysis: matched,
+    };
+  });
+
+  if (state.cache.tierCompare.size > 120) state.cache.tierCompare.clear();
+  state.cache.tierCompare.set(cacheKey, tiers);
+  return tiers;
 }
 
 function scheduleDustRecompute(delay = 80) {
@@ -1262,7 +1384,87 @@ function findScrollParent(node) {
   return null;
 }
 
+function setRightView(viewName, { scrollReset = true } = {}) {
+  const next = ['all', 'dust', 'synth', 'rank'].includes(viewName) ? viewName : 'all';
+  if (state.ui.rightView === next) return;
+  state.ui.rightView = next;
+  renderRightNav();
+  if (scrollReset) {
+    const right = document.getElementById('colRight');
+    if (right) right.scrollTop = 0;
+  }
+  schedulePersist();
+}
+
+async function copyTextToClipboard(text) {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.left = '-9999px';
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand('copy');
+  ta.remove();
+}
+
+async function copySummary(kind) {
+  if (!state.snapshot) return;
+  const uid = state.snapshot.uid || state.lastUid || '--';
+  const tierLabel = `${DUST_TIER_LABELS[state.rules.dustTier] || '常规'}(k=${DUST_TIER_K[state.rules.dustTier] || 2})`;
+  const lines = [];
+
+  if (kind === 'dust') {
+    const rows = state.dust?.rows || [];
+    if (!rows.length) { toast('暂无可复制的启圣之尘结果', 'warn'); return; }
+    const scope = state.ui.dustView === 'avatar'
+      ? `${selectedAvatar()?.name || '当前角色'} · 全身 5 件`
+      : fmtSlot(state.activeSlot);
+    lines.push(`### 圣遗物工坊 · 启圣之尘寻优（${scope} · ${tierLabel} · UID ${uid}）`);
+    for (const row of rows) {
+      const combos = Array.isArray(row.analysis?.combos) ? row.analysis.combos : [row.analysis];
+      const active = combos[state.ui.dustCombo[`${row.avatar.avatarId}:${row.piece.slot}`] ?? row.analysis?.bestIndex ?? 0] || row.analysis;
+      const targets = (active?.targetLabels || []).join(' + ') || '—';
+      lines.push(`- **${row.avatar.name} · ${fmtSlot(row.piece.slot)}**（${row.piece.setName || ''} · ${fmtMain(row.piece.mainKey, row.piece.mainValue)}）：锁定 **${targets}** | 胜率 ${fmtWin(active?.win?.pWin)} | 期望 ${fmtDeltaValue(active?.delta?.ePositive, active?.mode)} | 省树脂 ${fmtNum(active?.resin?.savedPerCost, 0)}/尘`);
+    }
+  } else if (kind === 'synth') {
+    const entry = synthSlotEntry();
+    const results = entry?.results || [];
+    if (!results.length) { toast('暂无可复制的祝圣之霜结果', 'warn'); return; }
+    const avatar = selectedAvatar();
+    lines.push(`### 圣遗物工坊 · 祝圣之霜寻优（${avatar?.name || ''} · ${fmtSlot(state.activeSynthSlot)} · UID ${uid}）`);
+    for (const item of results.slice(0, 6)) {
+      const a = item.analysis;
+      const targets = (item.targetLabels || a?.targetLabels || []).join(' + ');
+      lines.push(`- **${item.mainLabel || a?.mainLabel || ''} + ${targets}**：胜率 ${fmtWin(a?.win?.pWin)} | 期望 ${fmtDeltaValue(a?.delta?.ePositive, a?.mode)} | 省树脂 ${fmtNum(a?.resin?.savedPerCost, 0)}/霜`);
+    }
+  } else if (kind === 'rank') {
+    const tab = state.rank.activeTab === 'synth' ? 'synth' : 'dust';
+    const items = state.rank.data?.[tab] || [];
+    if (!items.length) { toast('暂无可复制的全展柜榜单', 'warn'); return; }
+    lines.push(`### 圣遗物工坊 · 全展柜${tab === 'dust' ? '启圣之尘' : '祝圣之霜'}榜单（UID ${uid}）`);
+    items.slice(0, 10).forEach((item, idx) => {
+      const a = item.analysis;
+      lines.push(`${idx + 1}. **${item.avatarName} · ${item.slotLabel || fmtSlot(item.slot)}**（${item.mainLabel || ''} · ${item.subtitle || ''}）：胜率 ${fmtWin(a?.win?.pWin)} | 期望 ${fmtDeltaValue(a?.delta?.ePositive, a?.mode)} | 省树脂 ${fmtNum(a?.resin?.savedPerCost, 0)}/成本`);
+    });
+  }
+
+  try {
+    await copyTextToClipboard(lines.join('\n'));
+    toast('已复制决策摘要到剪贴板', 'ok');
+  } catch (err) {
+    toast(`复制失败：${err?.message || err}`, 'error');
+  }
+}
+
 function scrollToCard(tab) {
+  if (['dust', 'synth', 'rank'].includes(tab) && state.ui.rightView !== 'all' && state.ui.rightView !== tab) {
+    state.ui.rightView = 'all';
+    renderRightNav();
+  }
   const id = CARD_BY_TAB[tab];
   const card = id ? document.getElementById(id) : null;
   if (!card) return;
@@ -1272,7 +1474,10 @@ function scrollToCard(tab) {
       card.scrollIntoView({ behavior: 'auto', block: 'start' });
       return;
     }
-    const delta = card.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+    const navOffset = scroller.id === 'colRight' && els.rightNav && !els.rightNav.hidden
+      ? els.rightNav.offsetHeight + 10
+      : 0;
+    const delta = card.getBoundingClientRect().top - scroller.getBoundingClientRect().top - navOffset;
     scroller.scrollTop += delta;
   };
   apply();
@@ -1286,6 +1491,8 @@ function resetToEmpty() {
   state.selectedAvatarId = null;
   state.avatarProfiles = {};
   state.cache.dust.clear();
+  state.cache.tierCompare.clear();
+  state.ui.dataCollapsed = false;
   state.dust = { status: 'idle', slot: state.activeSlot, rows: [], error: null, elapsedMs: null };
   state.synth = { bySlot: {}, token: state.synth.token + 1 };
   state.rank = { status: 'idle', activeTab: state.rank.activeTab, data: { dust: [], synth: [] }, stale: false, token: state.rank.token + 1 };
@@ -1322,6 +1529,8 @@ async function doApplyScene(rawName) {
   // 截图/调试场景：给滚动容器补底部留白，保证任意卡片都能滚到顶部再截图
   document.body.classList.add('scene-shot');
   const base = name.split(':')[0];
+  state.ui.rightView = 'all';
+  if (base === 'data') state.ui.dataCollapsed = false;
   try {
     if (base !== 'empty') await ensureDemoLoaded();
     // 先把启圣之尘卡片分析稳定下来（它会改变右侧卡片高度，影响后面的滚动定位）
@@ -1329,6 +1538,8 @@ async function doApplyScene(rawName) {
   } catch (err) {
     toast(`场景数据准备失败：${err?.message || err}`, 'error');
   }
+  renderDataCard();
+  renderRightNav();
 
   try {
     switch (base) {
@@ -1400,12 +1611,53 @@ function bindStaticEvents() {
   els.btnSettings?.addEventListener('click', openSettingsModal);
   els.btnHelp?.addEventListener('click', openHelpModal);
   els.btnMin?.addEventListener('click', () => bridge.minimize());
+  els.btnMax?.addEventListener('click', () => bridge.toggleMaximize());
   els.btnClose?.addEventListener('click', () => bridge.close());
   els.btnOpenHelp2?.addEventListener('click', openHelpModal);
   els.btnAdvancedSettings?.addEventListener('click', openSettingsModal);
 
-  // 顶栏拖动（鼠标 + 触屏/笔）与窗口八方向边缘缩放
-  initWindowFrame({ bridge, topbar: els.topbar });
+  // 顶栏拖动（鼠标 + 触屏/笔）、双击最大化与窗口八方向边缘缩放
+  windowFrame = initWindowFrame({ bridge, topbar: els.topbar });
+  bridge.onMessage((msg) => {
+    if (msg?.type === 'windowState') {
+      state.windowMaximized = Boolean(msg.maximized);
+      windowFrame?.setMaximized?.(state.windowMaximized);
+      renderMaximizeIcon();
+    }
+  });
+
+  // 01 数据接入折叠与历史 UID
+  els.btnToggleDataCard?.addEventListener('click', () => {
+    state.ui.dataCollapsed = !state.ui.dataCollapsed;
+    renderDataCard();
+  });
+  els.uidHistoryRow?.addEventListener('click', (event) => {
+    const chip = event.target.closest('[data-recent-uid]');
+    if (!chip) return;
+    const uid = chip.dataset.recentUid;
+    if (els.uidInput) els.uidInput.value = uid;
+    if (bridge.isWebView) fetchUid(uid);
+  });
+
+  // 右栏吸顶视图切换与复制摘要
+  els.rightNav?.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-view]');
+    if (btn) setRightView(btn.dataset.view);
+  });
+  els.dustViewSeg?.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-value]');
+    if (!btn) return;
+    const next = btn.dataset.value === 'avatar' ? 'avatar' : 'slot';
+    if (state.ui.dustView === next) return;
+    state.ui.dustView = next;
+    state.ui.expandedDust = null;
+    renderDustCard();
+    recomputeDust();
+    schedulePersist();
+  });
+  els.btnCopyDust?.addEventListener('click', () => copySummary('dust'));
+  els.btnCopySynth?.addEventListener('click', () => copySummary('synth'));
+  els.btnCopyRank?.addEventListener('click', () => copySummary('rank'));
 
   // 01 数据接入
   els.btnFetchUid?.addEventListener('click', () => fetchUid(els.uidInput?.value));
@@ -1537,6 +1789,13 @@ function bindStaticEvents() {
     if (action) {
       const key = action.dataset.dustKey;
       if (action.dataset.action === 'view-dust-detail') openDustDetail(key);
+      else if (action.dataset.action === 'set-dust-tier') {
+        const tier = action.dataset.tier;
+        if (tier && tier !== state.rules.dustTier) {
+          applyRuleChange('dustTier', tier);
+          toast(`已切换保底档位：${DUST_TIER_LABELS[tier] || tier}`, 'info');
+        }
+      }
       else if (action.dataset.action === 'apply-dust') {
         const row = (state.dust.rows || []).find((r) => `${r.avatar.avatarId}:${r.piece.slot}` === key);
         const analysis = row?.analysis;
@@ -1783,6 +2042,7 @@ function applyRuleChange(key, value) {
     return;
   }
   state.rules = { ...state.rules, [key]: value };
+  state.cache.tierCompare.clear();
   for (const entry of Object.values(state.synth.bySlot)) {
     if (entry?.status === 'done') entry.stale = true;
   }

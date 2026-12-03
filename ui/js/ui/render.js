@@ -39,7 +39,9 @@ export function initRender(view) {
 /** 首次 / 全量渲染 */
 export function renderAll() {
   renderThemeIcon();
+  renderMaximizeIcon();
   renderTopbar();
+  renderRightNav();
   renderDataCard();
   renderProfileCard({ full: true });
   renderSettingsCard();
@@ -174,6 +176,51 @@ export function renderThemeIcon() {
   els.btnTheme.setAttribute('aria-label', dark ? '切换到浅色模式' : '切换到深色模式');
 }
 
+export function renderMaximizeIcon() {
+  const { state, els } = ctx;
+  if (!els.btnMax) return;
+  const max = Boolean(state.windowMaximized);
+  els.btnMax.innerHTML = iconHtml(max ? 'restore' : 'maximize');
+  const label = max ? '还原窗口' : '最大化';
+  els.btnMax.title = label;
+  els.btnMax.setAttribute('aria-label', label);
+}
+
+export function renderRightNav() {
+  const { state, els } = ctx;
+  const view = state.ui?.rightView || 'all';
+  if (els.rightNav) {
+    for (const btn of els.rightNav.querySelectorAll('.right-nav-btn')) {
+      const on = btn.dataset.view === view;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-selected', on ? 'true' : 'false');
+    }
+  }
+  if (els.cardDust) els.cardDust.hidden = !(view === 'all' || view === 'dust');
+  if (els.cardSynth) els.cardSynth.hidden = !(view === 'all' || view === 'synth');
+  if (els.cardRank) els.cardRank.hidden = !(view === 'all' || view === 'rank');
+
+  const dustCount = state.snapshot ? (state.dust?.rows?.length || 0) : 0;
+  if (els.navBadgeDust) {
+    els.navBadgeDust.hidden = dustCount === 0;
+    if (dustCount > 0) setText(els.navBadgeDust, String(dustCount));
+  }
+
+  const se = synthEntry();
+  const synthCount = se?.status === 'done' ? (se.results?.length || 0) : 0;
+  if (els.navBadgeSynth) {
+    els.navBadgeSynth.hidden = synthCount === 0;
+    if (synthCount > 0) setText(els.navBadgeSynth, String(synthCount));
+  }
+
+  const rk = state.rank;
+  const rankCount = rk?.status === 'done' ? ((rk.data?.[rk.activeTab] || []).length) : 0;
+  if (els.navBadgeRank) {
+    els.navBadgeRank.hidden = rankCount === 0;
+    if (rankCount > 0) setText(els.navBadgeRank, String(rankCount));
+  }
+}
+
 export function renderTopbar() {
   const { state, els } = ctx;
   const snap = state.snapshot;
@@ -210,6 +257,14 @@ export function renderDataCard() {
   const { state, els, bridge } = ctx;
   const snap = state.snapshot;
   const data = state.data;
+
+  const collapsed = Boolean(snap && state.ui?.dataCollapsed);
+  els.cardData?.classList.toggle('collapsed', collapsed);
+  if (els.btnToggleDataCard) {
+    els.btnToggleDataCard.hidden = !snap;
+    setText(els.btnToggleDataCard, collapsed ? '展开' : '收起');
+    els.btnToggleDataCard.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+  }
 
   let kind = 'off';
   let text = '未连接';
@@ -257,6 +312,8 @@ export function renderDataCard() {
     const ttlLeft = Number(snap.ttl) - (Date.now() - Number(snap.fetchedAt)) / 1000;
     if (state.data.source === 'demo') {
       els.dataStats.appendChild(statChip('', '离线示例', 'accent'));
+    } else if (snap.stale) {
+      els.dataStats.appendChild(statChip('', '离线回退缓存', 'warn'));
     } else {
       els.dataStats.appendChild(statChip('', ttlLeft > 0 ? '缓存有效' : '缓存过期', ttlLeft > 0 ? 'ok' : 'warn'));
     }
@@ -279,6 +336,23 @@ export function renderDataCard() {
     if (showLib) {
       setText(els.charLibInfo, `本地角色库 · ${libCount} 名${state.lastUid ? ` · UID ${state.lastUid}` : ''}`);
       if (els.btnClearCharLib) els.btnClearCharLib.disabled = false;
+    }
+  }
+
+  // 历史 UID 快捷切换
+  if (els.uidHistoryRow) {
+    const list = Array.isArray(state.recentUids) ? state.recentUids : [];
+    clear(els.uidHistoryRow);
+    els.uidHistoryRow.hidden = list.length === 0;
+    if (list.length > 0) {
+      els.uidHistoryRow.appendChild(el('span', 'uid-history-label', '最近'));
+      for (const uid of list) {
+        const chip = el('button', 'uid-chip', uid);
+        chip.type = 'button';
+        chip.dataset.recentUid = uid;
+        chip.title = `点击拉取 UID ${uid}`;
+        els.uidHistoryRow.appendChild(chip);
+      }
     }
   }
 
@@ -707,7 +781,19 @@ export function renderDustCard() {
   const snap = state.snapshot;
   const dust = state.dust || { status: 'idle', slot: state.activeSlot, rows: [] };
   const slot = state.activeSlot || 'flower';
+  const dustView = state.ui?.dustView === 'avatar' ? 'avatar' : 'slot';
   const selected = selectedAvatar();
+
+  if (els.dustViewSeg) {
+    for (const btn of els.dustViewSeg.querySelectorAll('.seg-btn')) {
+      const on = btn.dataset.value === dustView;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-selected', on ? 'true' : 'false');
+    }
+  }
+  if (els.btnCopyDust) {
+    els.btnCopyDust.disabled = !(snap && dust.rows?.length);
+  }
 
   let kind = 'off';
   let text = '待载入';
@@ -723,17 +809,30 @@ export function renderDustCard() {
     kind = 'off'; text = '暂无数据';
   }
   setStatus(els.dustStatus, kind, text);
+  renderRightNav();
 
-  buildSlotTabs(els.dustSlots, {
-    active: slot,
-    ariaLabel: '启圣之尘部位',
-    countFor: (s) => (snap ? snap.avatars.filter((a) => isUsablePiece(a, s)).length : null),
-  });
+  if (els.dustSlots) {
+    els.dustSlots.hidden = dustView === 'avatar';
+    if (dustView !== 'avatar') {
+      buildSlotTabs(els.dustSlots, {
+        active: slot,
+        ariaLabel: '启圣之尘部位',
+        countFor: (s) => (snap ? snap.avatars.filter((a) => isUsablePiece(a, s)).length : null),
+      });
+    }
+  }
 
   clear(els.dustInfoStats);
   if (snap && selected) {
-    setText(els.dustInfoPrimary, `${selected.name} · ${fmtSlot(slot)} · 自动寻优 6 种二词条组合`);
-    const cost = state.constants?.SLOT_DEFS?.[slot]?.dustCost ?? 1;
+    setText(
+      els.dustInfoPrimary,
+      dustView === 'avatar'
+        ? `${selected.name} · 全身 ${dust.rows?.length || 0} 件可重塑圣遗物（按收益排序）`
+        : `${selected.name} · ${fmtSlot(slot)} · 自动寻优 6 种二词条组合`
+    );
+    const cost = dustView === 'avatar'
+      ? '1~2'
+      : String(state.constants?.SLOT_DEFS?.[slot]?.dustCost ?? 1);
     els.dustInfoStats.appendChild(statChip('档位', DUST_TIER_LABELS[state.rules.dustTier] || '常规'));
     els.dustInfoStats.appendChild(statChip('保底', `k=${DUST_TIER_K[state.rules.dustTier] || 2}`));
     els.dustInfoStats.appendChild(statChip('消耗', `${cost} 尘`));
@@ -823,7 +922,10 @@ function buildDustRow(row) {
 
   const main = el('div', 'art-main');
   const line1 = el('div', 'art-line1');
-  if (state.snapshot && state.snapshot.avatars.length > 1) {
+  const dustView = state.ui?.dustView === 'avatar' ? 'avatar' : 'slot';
+  if (dustView === 'avatar') {
+    line1.appendChild(el('span', 'dust-slot-pill', fmtSlot(row.piece.slot)));
+  } else if (state.snapshot && state.snapshot.avatars.length > 1) {
     const avatarTag = el('span', 'art-avatar');
     avatarTag.appendChild(createIcon({
       icon: row.avatar.icon,
@@ -960,6 +1062,42 @@ function buildDustDetail({ row, combos, key, selectedCombo, active, best }) {
   block.appendChild(table);
   detail.appendChild(block);
 
+  // 三档保底并排对比（常规 k=2 / 高级 k=3 / 启示 k=4）
+  const tiers = ctx.getTierCompare?.(row, active);
+  if (Array.isArray(tiers) && tiers.length) {
+    const tierBlock = el('div', 'detail-block');
+    const tierTitle = el('div', 'detail-title');
+    tierTitle.appendChild(el('span', null, `保底档位对比 · ${targetText(active)}`));
+    tierTitle.appendChild(el('span', 'detail-note', '点击卡片切换全局保底档位'));
+    tierBlock.appendChild(tierTitle);
+
+    const grid = el('div', 'tier-compare-grid');
+    const currentTier = state.rules.dustTier || 'normal';
+    for (const item of tiers) {
+      const card = el('button', `tier-card${item.tier === currentTier ? ' active' : ''}`);
+      card.type = 'button';
+      card.dataset.action = 'set-dust-tier';
+      card.dataset.tier = item.tier;
+      const headRow = el('div', 'tier-card-head');
+      headRow.appendChild(el('span', null, item.label));
+      headRow.appendChild(el('span', 'tier-card-k mono', `k=${item.k}`));
+      card.appendChild(headRow);
+
+      const metrics = el('div', 'tier-card-metrics mono');
+      if (item.analysis) {
+        metrics.appendChild(el('span', null, `胜率 ${fmtWin(item.analysis.win?.pWin)}`));
+        metrics.appendChild(el('span', null, `期望 ${fmtDeltaValue(item.analysis.delta?.ePositive, item.analysis.mode)}`));
+        metrics.appendChild(el('span', null, `省树脂 ${fmtNum(item.analysis.resin?.savedPerCost, 0)}/尘`));
+      } else {
+        metrics.appendChild(el('span', null, '暂无数据'));
+      }
+      card.appendChild(metrics);
+      grid.appendChild(card);
+    }
+    tierBlock.appendChild(grid);
+    detail.appendChild(tierBlock);
+  }
+
   // 分布
   const histBlock = el('div', 'detail-block');
   const histTitle = el('div', 'detail-title');
@@ -1045,6 +1183,10 @@ export function renderSynthCard() {
   else if (entry?.status === 'done') { kind = entry.stale ? 'partial' : 'on'; text = entry.stale ? '结果已过期' : `${entry.results.length} 组 · 已排序`; }
   else if (entry?.status === 'error') { kind = 'error'; text = '求解失败'; }
   setStatus(els.synthStatus, kind, text);
+  if (els.btnCopySynth) {
+    els.btnCopySynth.disabled = !(snap && entry?.status === 'done' && entry.results?.length);
+  }
+  renderRightNav();
 
   buildSlotTabs(els.synthSlots, {
     active: slot,
@@ -1261,6 +1403,10 @@ export function renderRankCard() {
     text = rank.stale ? '结果已过期' : `${count} 项 · 已排序`;
   } else if (rank.status === 'error') { kind = 'error'; text = '生成失败'; }
   setStatus(els.rankStatus, kind, text);
+  if (els.btnCopyRank) {
+    els.btnCopyRank.disabled = !(snap && rank.status === 'done' && ((rank.data?.[activeTab] || []).length > 0));
+  }
+  renderRightNav();
 
   for (const btn of els.rankTabs.querySelectorAll('.seg-btn')) {
     const on = btn.dataset.value === activeTab;

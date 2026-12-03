@@ -24,6 +24,12 @@ function createMockEnv({ innerWidth = 1180, innerHeight = 840, dpr = 1 } = {}) {
         add: (...names) => names.forEach((n) => classSet.add(n)),
         remove: (...names) => names.forEach((n) => classSet.delete(n)),
         contains: (name) => classSet.has(name),
+        toggle: (name, force) => {
+          const on = force === undefined ? !classSet.has(name) : Boolean(force);
+          if (on) classSet.add(name);
+          else classSet.delete(name);
+          return on;
+        },
       },
       get className() {
         return Array.from(classSet).join(' ');
@@ -136,6 +142,7 @@ function createMockEnv({ innerWidth = 1180, innerHeight = 840, dpr = 1 } = {}) {
     windowOpMove: (dx, dy) => calls.push(['move', dx, dy]),
     windowOpRebase: () => calls.push(['rebase']),
     windowOpEnd: () => calls.push(['end']),
+    toggleMaximize: () => calls.push(['toggleMaximize']),
   };
 
   return { doc, win, body, topbar, closeBtn, bridge, calls, createTarget };
@@ -350,6 +357,37 @@ test('DPR 变化时触发 windowOpRebase 并重置基准，blur/pointercancel �
     ['end'],
   ]);
   assert.equal(body.classList.contains('win-dragging'), false);
+
+  frame.destroy();
+});
+
+test('双击顶栏触发 toggleMaximize，最大化状态下禁用边缘缩放', () => {
+  const { doc, win, body, topbar, closeBtn, bridge, calls } = createMockEnv();
+  const frame = initWindowFrame({ bridge, topbar, doc, win });
+
+  // 双击按钮不触发最大化
+  topbar.dispatch('dblclick', makeEvent({ target: closeBtn }));
+  assert.deepEqual(calls, []);
+
+  // 双击顶栏空白处触发 toggleMaximize
+  topbar.dispatch('dblclick', makeEvent({ target: topbar }));
+  assert.deepEqual(calls, [['toggleMaximize']]);
+
+  // 最大化后手柄缩放和触屏边缘缩放都应忽略
+  frame.setMaximized(true);
+  assert.equal(body.classList.contains('win-maximized'), true);
+
+  const seHandle = body.children.find((c) => c.dataset.resizeEdge === 'se');
+  seHandle.dispatch('pointerdown', makeEvent({
+    pointerId: 12, pointerType: 'mouse', target: seHandle, screenX: 1000, screenY: 800,
+  }));
+  win.dispatch('pointerdown', makeEvent({
+    pointerId: 13, pointerType: 'touch', target: body, clientX: 5, clientY: 400,
+  }), true);
+  assert.deepEqual(calls, [['toggleMaximize']]);
+
+  frame.setMaximized(false);
+  assert.equal(body.classList.contains('win-maximized'), false);
 
   frame.destroy();
 });

@@ -55,6 +55,11 @@
           <line x1="6" y1="12" x2="18" y2="12" />
         </svg>
       </button>
+      <button type="button" class="icon-btn" id="btnMax" title="最大化" aria-label="最大化">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="6" y="6" width="12" height="12" rx="1.5" />
+        </svg>
+      </button>
       <button type="button" class="icon-btn close" id="btnClose" title="关闭" aria-label="关闭">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round">
           <line x1="7" y1="7" x2="17" y2="17" /><line x1="17" y1="7" x2="7" y2="17" />
@@ -81,6 +86,7 @@
                 <p class="card-subtitle">UID 拉取 / 内置示例 / 粘贴或打开 Enka JSON</p>
               </div>
             </div>
+            <button type="button" class="link-btn data-toggle-btn" id="btnToggleDataCard" hidden aria-expanded="true">收起</button>
           </div>
 
           <div class="info-well" id="dataWell">
@@ -105,42 +111,46 @@
             <button type="button" class="link-btn" id="btnDataErrorClose">收起</button>
           </div>
 
-          <div class="input-row">
-            <label class="field grow">
-              <span class="field-label">原神 UID</span>
-              <input id="uidInput" class="text-input mono" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="9 位数字，例如 618285856" />
-            </label>
-            <button type="button" class="act-btn primary" id="btnFetchUid">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
-              <span>拉取</span>
-            </button>
-          </div>
+          <div class="data-collapsible" id="dataCollapsible">
+            <div class="input-row">
+              <label class="field grow">
+                <span class="field-label">原神 UID</span>
+                <input id="uidInput" class="text-input mono" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="9 位数字，例如 618285856" />
+              </label>
+              <button type="button" class="act-btn primary" id="btnFetchUid">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
+                <span>拉取</span>
+              </button>
+            </div>
 
-          <div class="action-grid">
-            <button type="button" class="act-btn secondary" id="btnDemo">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3" /><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" /><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" /></svg>
-              <span>加载示例</span>
-            </button>
-            <button type="button" class="act-btn secondary" id="btnPaste">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /><rect x="8" y="2" width="8" height="4" rx="1" /></svg>
-              <span>粘贴 JSON</span>
-            </button>
-            <button type="button" class="act-btn secondary" id="btnOpenFile">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" /></svg>
-              <span>打开文件</span>
-            </button>
-            <button type="button" class="act-btn secondary" id="btnDataHelp">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M9.1 9a3 3 0 1 1 4.4 2.67c-.9.5-1.5 1.2-1.5 2.33v.5" /><line x1="12" y1="17.5" x2="12" y2="17.51" /></svg>
-              <span>使用说明</span>
-            </button>
-          </div>
+            <div class="uid-history-row" id="uidHistoryRow" hidden></div>
 
-          <div class="lib-row" id="charLibRow" hidden>
-            <span class="lib-text" id="charLibInfo">本地角色库 · 0</span>
-            <button type="button" class="link-btn" id="btnClearCharLib">清空本地角色库</button>
-          </div>
+            <div class="action-grid">
+              <button type="button" class="act-btn secondary" id="btnDemo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3" /><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" /><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" /></svg>
+                <span>加载示例</span>
+              </button>
+              <button type="button" class="act-btn secondary" id="btnPaste">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /><rect x="8" y="2" width="8" height="4" rx="1" /></svg>
+                <span>粘贴 JSON</span>
+              </button>
+              <button type="button" class="act-btn secondary" id="btnOpenFile">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" /></svg>
+                <span>打开文件</span>
+              </button>
+              <button type="button" class="act-btn secondary" id="btnDataHelp">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M9.1 9a3 3 0 1 1 4.4 2.67c-.9.5-1.5 1.2-1.5 2.33v.5" /><line x1="12" y1="17.5" x2="12" y2="17.51" /></svg>
+                <span>使用说明</span>
+              </button>
+            </div>
 
-          <div class="hint-line" id="dataHint">浏览器模式：仅支持示例 / 粘贴 / 文件导入；桌面版可直接拉取 UID。</div>
+            <div class="lib-row" id="charLibRow" hidden>
+              <span class="lib-text" id="charLibInfo">本地角色库 · 0</span>
+              <button type="button" class="link-btn" id="btnClearCharLib">清空本地角色库</button>
+            </div>
+
+            <div class="hint-line" id="dataHint">浏览器模式：仅支持示例 / 粘贴 / 文件导入；桌面版可直接拉取 UID。</div>
+          </div>
         </section>
 
         <!-- 02 角色与流派 -->
@@ -357,6 +367,22 @@
       <div class="col-resizer" id="colResizer" role="separator" aria-orientation="vertical" tabindex="0" title="拖拽调整左栏宽度，双击复位" aria-label="调整左栏宽度"></div>
 
       <main class="col-right scroll-area" id="colRight" aria-label="求解结果">
+        <nav class="right-nav" id="rightNav" role="tablist" aria-label="结果视图切换">
+          <button type="button" class="right-nav-btn active" data-view="all" role="tab" aria-selected="true">全部视图</button>
+          <button type="button" class="right-nav-btn" data-view="dust" role="tab" aria-selected="false">
+            <span>04 启圣之尘</span>
+            <span class="nav-badge mono" id="navBadgeDust" hidden></span>
+          </button>
+          <button type="button" class="right-nav-btn" data-view="synth" role="tab" aria-selected="false">
+            <span>05 祝圣之霜</span>
+            <span class="nav-badge mono" id="navBadgeSynth" hidden></span>
+          </button>
+          <button type="button" class="right-nav-btn" data-view="rank" role="tab" aria-selected="false">
+            <span>06 全展柜榜单</span>
+            <span class="nav-badge mono" id="navBadgeRank" hidden></span>
+          </button>
+        </nav>
+
         <!-- 04 启圣之尘寻优 -->
         <section class="widget-card" id="cardDust" data-card="dust">
           <div class="card-head">
@@ -369,6 +395,16 @@
                 </div>
                 <p class="card-subtitle">遍历 4 条副词条的 6 种二组合，找当前最优重塑方案</p>
               </div>
+            </div>
+            <div class="card-head-tools">
+              <div class="seg-group" id="dustViewSeg" role="tablist" aria-label="启圣之尘视角">
+                <button type="button" class="seg-btn active" data-value="slot" role="tab">按部位</button>
+                <button type="button" class="seg-btn" data-value="avatar" role="tab">当前角色 5 件</button>
+              </div>
+              <button type="button" class="mini-icon-btn" id="btnCopyDust" title="复制启圣之尘分析摘要" aria-label="复制启圣之尘分析摘要">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
+                <span>复制</span>
+              </button>
             </div>
           </div>
           <div class="card-progress" data-progress><div class="card-progress-fill" data-progress-fill></div><span class="card-progress-label" data-progress-label></span></div>
@@ -392,6 +428,12 @@
                 </div>
                 <p class="card-subtitle">遍历有效主词条池 × 目标副词条组合，按成本收益排序</p>
               </div>
+            </div>
+            <div class="card-head-tools">
+              <button type="button" class="mini-icon-btn" id="btnCopySynth" title="复制祝圣之霜分析摘要" aria-label="复制祝圣之霜分析摘要">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
+                <span>复制</span>
+              </button>
             </div>
           </div>
           <div class="card-progress" data-progress><div class="card-progress-fill" data-progress-fill></div><span class="card-progress-label" data-progress-label></span></div>
@@ -419,6 +461,12 @@
                 </div>
                 <p class="card-subtitle">跨角色横向比较：每件装备 / 每个部位的最优操作</p>
               </div>
+            </div>
+            <div class="card-head-tools">
+              <button type="button" class="mini-icon-btn" id="btnCopyRank" title="复制全展柜榜单摘要" aria-label="复制全展柜榜单摘要">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
+                <span>复制</span>
+              </button>
             </div>
           </div>
           <div class="card-progress" data-progress><div class="card-progress-fill" data-progress-fill></div><span class="card-progress-label" data-progress-label></span></div>

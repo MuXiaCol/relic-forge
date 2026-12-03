@@ -27,6 +27,9 @@ const SLOT_MAINS_FALLBACK = {
   circlet: ['hpPct', 'atkPct', 'defPct', 'cr', 'cd', 'heal', 'em'],
 };
 
+// 版本号唯一来源：index.html 里 #appVersion 的初始文本，避免多处手改不一致
+const APP_VERSION = (document.getElementById('appVersion')?.textContent || 'v1.1').trim();
+
 let ctx = null;
 
 export function initRender(view) {
@@ -198,7 +201,7 @@ export function renderTopbar() {
     ? (state.data.source === 'demo' ? '示例数据' : fmtTtl(snap.ttl, snap.fetchedAt))
     : '缓存 --');
   setText(els.pillChars, snap ? `${snap.avatars.length} 角色` : '0 角色');
-  setText(els.appVersion, state.adapter?.mode === 'mock' ? 'v1.1 · demo' : 'v1.1');
+  setText(els.appVersion, state.adapter?.mode === 'mock' ? `${APP_VERSION} · demo` : APP_VERSION);
 }
 
 /* ------------------------------- 01 数据接入 ------------------------------- */

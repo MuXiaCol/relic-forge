@@ -12,6 +12,7 @@ sealed class AppWindow : Form
 {
     const int WM_NCHITTEST = 0x0084;
     const int WM_NCLBUTTONDOWN = 0x00A1;
+    const int WM_DPICHANGED = 0x02E0;
     const int HTCAPTION = 2;
     const int HTCLIENT = 1;
     const int HTLEFT = 10, HTRIGHT = 11, HTTOP = 12, HTTOPLEFT = 13, HTTOPRIGHT = 14;
@@ -20,6 +21,7 @@ sealed class AppWindow : Form
 
     [DllImport("user32.dll")] static extern bool ReleaseCapture();
     [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+    [DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr hWnd);
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
 
     readonly AppOptions _opt;
@@ -37,6 +39,7 @@ sealed class AppWindow : Form
     bool _initSent;
     bool _readyFromUi;
     bool _closingForShot;
+    bool _applyingScale;
     int _baseW = 1180;
     int _baseH = 840;
     double _scale = 1.0;
@@ -79,12 +82,28 @@ sealed class AppWindow : Form
         };
         Controls.Add(_web);
 
-        ApplyScale(DeviceDpi);
+        // 先按上次位置落到目标显示器，再按该窗口的**实际 DPI** 计算尺寸。
+        // （仅用 DeviceDpi 在未创建句柄时可能取到启动线程/光标的 DPI，跨屏启动会错一档。）
         RestoreWindowPosition();
+        ApplyScale(CurrentWindowDpi());
 
         Load += (_, _) => InitWebViewAsync();
+        ResizeEnd += (_, _) => SyncBaseSizeFromClient();
         FormClosing += OnFormClosing;
         FormClosed += (_, _) => AppPaths.Log("窗口已关闭");
+    }
+
+    /// 当前窗口所在显示器的实际 DPI（句柄未创建时回退 DeviceDpi）。
+    int CurrentWindowDpi()
+    {
+        try
+        {
+            _ = Handle;
+            uint dpi = GetDpiForWindow(Handle);
+            if (dpi >= 96 && dpi <= 480) return (int)dpi;
+        }
+        catch { }
+        return DeviceDpi;
     }
 
     Color Backdrop()
@@ -104,31 +123,92 @@ sealed class AppWindow : Form
 
     void ApplyScale(int dpi)
     {
-        // 截图模式固定 1:1，保证输出分辨率等于 --width/--height
-        _scale = _opt.ShotMode ? 1.0 : Math.Max(dpi, 96) / 96.0;
-        int targetW = (int)Math.Round(_baseW * _scale);
-        int targetH = (int)Math.Round(_baseH * _scale);
+        _applyingScale = true;
         try
         {
-            var wa = Screen.FromControl(this).WorkingArea;
-            if (wa.Height > 0) targetH = Math.Min(targetH, wa.Height - (int)(24 * _scale));
-            if (wa.Width > 0) targetW = Math.Min(targetW, wa.Width - (int)(24 * _scale));
-        }
-        catch { }
+            // 截图模式固定 1:1，保证输出分辨率等于 --width/--height
+            _scale = _opt.ShotMode ? 1.0 : Math.Max(dpi, 96) / 96.0;
+            int targetW = (int)Math.Round(_baseW * _scale);
+            int targetH = (int)Math.Round(_baseH * _scale);
+            try
+            {
+                // 用窗口将要落位的矩形判断目标屏，避免在句柄创建前用 FromControl 拿到错的显示器
+                var wa = Screen.FromRectangle(new Rectangle(Left, Top, Math.Max(targetW, 1), Math.Max(targetH, 1)))
+                    .WorkingArea;
+                if (wa.Height > 0) targetH = Math.Min(targetH, wa.Height - (int)(24 * _scale));
+                if (wa.Width > 0) targetW = Math.Min(targetW, wa.Width - (int)(24 * _scale));
+            }
+            catch { }
 
-        ClientSize = new Size(targetW, targetH);
-        MinimumSize = _opt.ShotMode
-            ? new Size(320, 240)
-            : new Size(
-                (int)Math.Round(1024 * _scale),
-                (int)Math.Round(680 * _scale));
-        AppPaths.Log($"窗口尺寸 base={_baseW}x{_baseH} dpi={dpi} scale={_scale:F3} client={targetW}x{targetH}");
+            ClientSize = new Size(targetW, targetH);
+            MinimumSize = _opt.ShotMode
+                ? new Size(320, 240)
+                : new Size(
+                    (int)Math.Round(1024 * _scale),
+                    (int)Math.Round(680 * _scale));
+            // 上次关窗的位置可能已经越界（换过分辨率/缩放/拔插显示器），落位后拉回工作区
+            ClampIntoWorkingArea();
+        }
+        finally { _applyingScale = false; }
+
+        AppPaths.Log($"窗口尺寸 base={_baseW}x{_baseH} dpi={dpi} scale={_scale:F3} " +
+                     $"client={ClientSize.Width}x{ClientSize.Height} " +
+                     $"bounds={Bounds.X},{Bounds.Y},{Bounds.Width},{Bounds.Height}");
+        if (Environment.GetEnvironmentVariable("RELICFORGE_DIAG") == "1")
+        {
+            LogViewport($"apply dpi={dpi}");
+            LogViewportLater(150, $"apply+150ms dpi={dpi}");
+            LogViewportLater(800, $"apply+800ms dpi={dpi}");
+            LogViewportLater(2200, $"apply+2.2s dpi={dpi}");
+        }
+    }
+
+    /// 用户拖拽改变窗口大小后，把「base DIP 尺寸」更新掉，后续跨屏 DPI 变化按新尺寸缩放。
+    void SyncBaseSizeFromClient()
+    {
+        if (_applyingScale || _opt.ShotMode || WindowState != FormWindowState.Normal) return;
+        if (_scale <= 0) return;
+        _baseW = Math.Clamp((int)Math.Round(ClientSize.Width / _scale), 1024, 3000);
+        _baseH = Math.Clamp((int)Math.Round(ClientSize.Height / _scale), 680, 2000);
+    }
+
+    /// 诊断：延迟到 UI 线程再取一次视口（仅 RELICFORGE_DIAG=1）
+    void LogViewportLater(int delayMs, string tag)
+    {
+        _ = Task.Delay(delayMs).ContinueWith(_ =>
+        {
+            try
+            {
+                if (!IsDisposed && IsHandleCreated) BeginInvoke(() => LogViewport(tag));
+            }
+            catch { }
+        });
     }
 
     protected override void OnDpiChanged(DpiChangedEventArgs e)
     {
+        AppPaths.Log($"OnDpiChanged old={e.DeviceDpiOld} new={e.DeviceDpiNew} " +
+                     $"suggested={e.SuggestedRectangle.X},{e.SuggestedRectangle.Y},{e.SuggestedRectangle.Width},{e.SuggestedRectangle.Height}");
         base.OnDpiChanged(e);
-        try { ApplyScale(e.DeviceDpiNew); } catch { }
+        // 尺寸统一在 WndProc(WM_DPICHANGED) 里按 base DIP × 新 DPI 重新落，避免双写互相覆盖。
+    }
+
+    /// 诊断：把 WebView 的 CSS 视口 / devicePixelRatio 写进日志（仅 RELICFORGE_DIAG=1）
+    void LogViewport(string tag)
+    {
+        if (_web?.CoreWebView2 == null) return;
+        try
+        {
+            _web.CoreWebView2.ExecuteScriptAsync(
+                "JSON.stringify({iw:innerWidth,ih:innerHeight,dpr:devicePixelRatio," +
+                "sw:document.documentElement.scrollWidth,clientW:document.body.clientWidth})")
+                .ContinueWith(t =>
+                {
+                    if (t.Status == TaskStatus.RanToCompletion)
+                        AppPaths.Log($"viewport[{tag}] {t.Result}");
+                });
+        }
+        catch (Exception ex) { AppPaths.Log("LogViewport 失败：" + ex.Message); }
     }
 
     void RestoreWindowPosition()
@@ -173,6 +253,29 @@ sealed class AppWindow : Form
 
     protected override void WndProc(ref Message m)
     {
+        // 跨屏拖动 / 每显示器 DPI 变化：WinForms 的默认处理会把窗口重置成系统建议的
+        // suggestedRect（物理尺寸不变），和我们「保持 base DIP 尺寸 × 新 DPI」的策略打架，
+        // 导致窗口/WebView 尺寸与 DPI 比例错位（媒体查询误判成窄屏并卡住）。
+        // 这里让 base 先完成 DPI 记账，再强制按 base×新DPI 落一次尺寸（并延迟再落一次，防止被覆盖）。
+        if (m.Msg == WM_DPICHANGED)
+        {
+            int newDpi = (int)((long)m.WParam & 0xFFFF);
+            base.WndProc(ref m);
+            ApplyScale(newDpi);
+            try
+            {
+                BeginInvoke(() =>
+                {
+                    if (IsDisposed) return;
+                    ApplyScale(newDpi);
+                    ClampIntoWorkingArea();
+                    SyncWebViewBounds();
+                });
+            }
+            catch { }
+            return;
+        }
+
         if (m.Msg == WM_NCHITTEST && WindowState == FormWindowState.Normal && !_opt.ShotMode)
         {
             base.WndProc(ref m);
@@ -201,6 +304,39 @@ sealed class AppWindow : Form
         base.WndProc(ref m);
     }
 
+    /// 调整尺寸后把窗口拉回当前屏幕工作区，避免跨屏后部分内容悬在屏幕外。
+    void ClampIntoWorkingArea()
+    {
+        try
+        {
+            if (WindowState != FormWindowState.Normal) return;
+            var wa = Screen.FromRectangle(Bounds).WorkingArea;
+            if (wa.Width <= 0 || wa.Height <= 0) return;
+            int nx = Math.Min(Math.Max(Left, wa.Left), Math.Max(wa.Left, wa.Right - Width));
+            int ny = Math.Min(Math.Max(Top, wa.Top), Math.Max(wa.Top, wa.Bottom - Height));
+            if (nx != Left || ny != Top) Location = new Point(nx, ny);
+        }
+        catch { }
+    }
+
+    /// DPI 切换时 WinForms/WebView 的 Dock 布局偶尔滞后，显式再同步一次子控件尺寸。
+    void SyncWebViewBounds()
+    {
+        if (_web == null || _web.IsDisposed) return;
+        try
+        {
+            var target = ClientRectangle;
+            if (_web.Bounds != target)
+            {
+                _web.Dock = DockStyle.None;
+                _web.Bounds = target;
+                _web.Dock = DockStyle.Fill;
+            }
+            _web.PerformLayout();
+        }
+        catch { }
+    }
+
     void ApplyChrome()
     {
         BackColor = Backdrop();
@@ -226,7 +362,10 @@ sealed class AppWindow : Form
         {
             var envOpts = new CoreWebView2EnvironmentOptions(
                 "--disable-features=CalculateNativeWinOcclusion --disable-backgrounding-occluded-windows --disable-renderer-backgrounding"
-                + (_opt.ShotMode ? " --force-device-scale-factor=1" : ""));
+                + (_opt.ShotMode ? " --force-device-scale-factor=1" : "")
+                + (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("RELICFORGE_DEBUG_PORT"))
+                    ? ""
+                    : $" --remote-debugging-port={Environment.GetEnvironmentVariable("RELICFORGE_DEBUG_PORT")}"));
             var env = await CoreWebView2Environment.CreateAsync(null, AppPaths.WebViewUdf, envOpts);
             await _web.EnsureCoreWebView2Async(env);
             if (IsDisposed) return;
@@ -705,6 +844,7 @@ sealed class AppWindow : Form
         }
     }
 }
+
 
 
 

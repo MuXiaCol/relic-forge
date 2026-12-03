@@ -436,6 +436,7 @@ constants = {
 ### 6.2 窗口与布局
 - 无边框窗口（C# 负责圆角/拖动），顶栏自绘：左侧标题「圣遗物工坊」+ 状态胶囊（数据在线/离线、UID、缓存 TTL、角色数）；右侧图标按钮：刷新数据、明暗切换、设置、帮助、最小化、关闭。顶栏空白区域可拖动（发 `drag`）。
 - 主体两栏（窗口 ≥1080px）：左栏固定 344px（数据接入 / 角色与流派 / 求解设置），右栏自适应滚动（启圣之尘寻优 / 祝圣之霜寻优 / 全展柜榜单）。窗口 <1080px 时单栏堆叠。整体高度 100vh，只有右栏（及左栏内部）滚动。
+- 窗口尺寸按 **DIP** 记忆（默认 1180×840，用户拖拽后的尺寸按 `ClientSize / DPI缩放` 记）；跨不同缩放显示器时保持 CSS 视口不变（PerMonitorV2 + 自行处理 `WM_DPICHANGED`，按 base DIP × 新 DPI 落尺寸），工作区放不下时先钳到工作区。
 - 所有卡片 = 参考 UI 的 `.widget-card` 结构：序号徽章 + 标题 + 副标题 + 状态胶囊；内部用 `.info-well` 展示数据；操作按钮行（主按钮蓝色、次按钮灰、危险按钮红）。
 - 模态：遮罩 + 居中卡片（最大 720px，圆角 18，可滚动），用于设置、导入、详情、帮助。
 
@@ -517,3 +518,23 @@ ui/js/ui/format.js       # 数字/百分比/中文标签格式化
 - Enka 本地增量角色库：`localStorage['relic-forge:charLib:v1:<uid>']` 按 avatarId 合并新旧展柜角色（新覆盖同 id，旧的其他保留），显示「展柜 N · 本地库 M」，支持清空；导入/示例不写库。
 - 旧存档迁移：`init.state` 恢复的 `id==='inferred'` profile 会自动窄化 sands/goblet/circlet 主词条池为当前已装备主词条，并补 `autoSetBonus: true`（解决 v1 存档把草伤杯混进奈芙尔精通杯池的问题）。
 - 榜单计算串行 + 角色/槽位之间让出事件循环，防重入；进度条持续更新。
+
+---
+
+## 9. 迭代 3 增量（v1.1.1，2026-12-03）：多显示器 / 高 DPI
+
+> 只改窗口层与版本展示，不碰引擎/概率/省树脂公式。实现细节与验证见 `docs/iteration-3.md`。
+
+### 9.1 窗口
+- 支持 PerMonitorV2：拖到不同缩放比例的显示器时，窗口按 **base DIP 尺寸 × 新 DPI** 重新落尺寸，保持 WebView2 的 CSS 视口不变（避免 <1080px 断点误触发单栏堆叠）；`WM_DPICHANGED` 由 `AppWindow.WndProc` 接管，不采用系统 suggestedRect（那会保持物理尺寸、使 CSS 视口缩水）。
+- 窗口启动时按「上次位置所在显示器」的真实 DPI 取尺寸（`GetDpiForWindow`）；用户拖拽改尺寸后 `ResizeEnd` 更新 base DIP 尺寸；跨屏后 `ClampIntoWorkingArea` 保证窗口不悬在屏幕外，`SyncWebViewBounds` 补同步子控件尺寸。
+- 版本号唯一来源为 `ui/index.html` 的 `#appVersion` 文本，`render.js` 从初始文本读取，demo 模式追加 ` · demo`。
+
+### 9.2 调试开关
+- `RELICFORGE_DEBUG_PORT=<端口>`：给 WebView2 环境加 `--remote-debugging-port`，供 CDP 自动化截图/取视口（默认关闭）。
+- `RELICFORGE_DIAG=1`：把每次 DPI 变化后的 CSS 视口/DPR 写进 `%LOCALAPPDATA%\relic-forge\app.log`。
+
+### 9.3 验收
+- 本机双屏（2560×1440@125% ↔ 2133×1333@150%）往返 3 次：每阶段 CSS 视口恒为 `1230x840`、`flexDirection=row`、无横向溢出；窗口物理尺寸随 DPI 正确切换（1536×1050 ↔ 1844×1260）。
+- 引擎 + 数据测试 90/90；UI e2e mock 4 场景 0 error；`build.ps1 -Smoke` 通过；exe 显示 v1.1.1。
+

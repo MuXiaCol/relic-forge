@@ -93,21 +93,13 @@ function decorateAnalysis(analysis, mode, slot) {
   return { ...analysis, mode: analysis.mode || mode, slot: analysis.slot || slot };
 }
 
-function pairsOf(keys) {
-  const out = [];
-  for (let i = 0; i < keys.length; i += 1) {
-    for (let j = i + 1; j < keys.length; j += 1) out.push([keys[i], keys[j]]);
-  }
-  return out;
-}
-
 /**
  * 归一单件分析：优先使用引擎返回的 analysis.combos；
  * 老形态（只有单个 best）时按副词条 6 组合逐组调用 analyzeDustPiece 兜底。
  */
 function normalizeDustPieceResult(engineMethod, ctx, piece, raw) {
   const mode = ctx.profile?.mode;
-  const slot = piece?.slot || raw?.angle;
+  const slot = piece?.slot || raw?.slot;
   const baseAnalysis = raw?.analysis || raw;
   let analysis = decorateAnalysis(baseAnalysis, mode, slot);
   let combos = Array.isArray(analysis?.combos) ? analysis.combos.map((a) => decorateAnalysis(a, mode, slot)) : null;

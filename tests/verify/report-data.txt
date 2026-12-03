@@ -1,0 +1,432 @@
+{
+ "totals": {
+  "rows": 184,
+  "pass": 184,
+  "fail": 0,
+  "skip": 0
+ },
+ "samples": 200000,
+ "groups": {
+  "parse": 1,
+  "bailout": 1,
+  "metrics": 2,
+  "resin": 1,
+  "MC-dust-B": 120,
+  "MC-dust-A": 24,
+  "MC-synth": 4,
+  "MC-resin": 8,
+  "MC-erMin": 2,
+  "MC-dust-tier": 4,
+  "MC-archetype": 8,
+  "audit-threshold-B": 2,
+  "audit-crcap-B": 4,
+  "audit-threshold-A": 1,
+  "audit-crcap-A": 1,
+  "audit-threshold-support": 1
+ },
+ "dustB": {
+  "meanRel": {
+   "value": 0.000173,
+   "row": {
+    "group": "MC-dust-B",
+    "label": "安柏/plume/cr+defPct",
+    "ok": true,
+    "detail": {
+     "mean": [
+      1.02197,
+      1.022147,
+      0.000173
+     ],
+     "pWin": [
+      0.7648,
+      0.7664,
+      0.00161
+     ],
+     "ePos": [
+      0.02496,
+      0.02511,
+      "rel:5.77e-3"
+     ],
+     "p50": [
+      1.023,
+      1.0231
+     ],
+     "p90": [
+      1.0577,
+      1.0578
+     ]
+    }
+   }
+  },
+  "winAbs": {
+   "value": 0.00188,
+   "row": {
+    "group": "MC-dust-B",
+    "label": "安柏/plume/cr+atkPct",
+    "ok": true,
+    "detail": {
+     "mean": [
+      1.026057,
+      1.026143,
+      0.0000839
+     ],
+     "pWin": [
+      0.876,
+      0.8779,
+      0.00188
+     ],
+     "ePos": [
+      0.02722,
+      0.02729,
+      "rel:2.51e-3"
+     ],
+     "p50": [
+      1.0257,
+      1.0257
+     ],
+     "p90": [
+      1.0555,
+      1.0555
+     ]
+    }
+   }
+  },
+  "ePosRel": {
+   "value": 0.0188,
+   "row": {
+    "group": "MC-dust-B",
+    "label": "行秋/flower/cd+er",
+    "ok": true,
+    "detail": {
+     "mean": [
+      0.968974,
+      0.968975,
+      8.76e-7
+     ],
+     "pWin": [
+      0.0391,
+      0.0389,
+      0.000208
+     ],
+     "ePos": [
+      0.00023,
+      0.00023,
+      "rel:1.88e-2"
+     ],
+     "p50": [
+      0.9689,
+      0.9689
+     ],
+     "p90": [
+      0.9916,
+      0.9916
+     ]
+    }
+   }
+  },
+  "ePosAbsMax": {
+   "value": 0.0936,
+   "row": {
+    "group": "MC-dust-B",
+    "label": "安柏/sands/em+cr",
+    "ok": true,
+    "detail": {
+     "mean": [
+      0.936178,
+      0.93624,
+      0.0000662
+     ],
+     "pWin": [
+      0.0046,
+      0.0051,
+      0.000447
+     ],
+     "ePos": [
+      0.00003,
+      0.00004,
+      "abs:9.36e-2"
+     ],
+     "p50": [
+      0.935,
+      0.935
+     ],
+     "p90": [
+      0.9706,
+      0.971
+     ]
+    }
+   }
+  }
+ },
+ "dustA": {
+  "oldRel": {
+   "value": 0,
+   "row": {
+    "group": "MC-dust-A",
+    "label": "安柏/flower/atkPct+em",
+    "ok": true,
+    "detail": {
+     "oldV": [
+      4.46079,
+      4.46079,
+      0
+     ],
+     "mean": [
+      3.6625,
+      3.66366,
+      0.000315
+     ],
+     "pWin": [
+      0.1603,
+      0.1602,
+      0.0000838
+     ],
+     "ePos": [
+      0.05943,
+      0.05926
+     ]
+    }
+   }
+  },
+  "meanRel": {
+   "value": 0.00161,
+   "row": {
+    "group": "MC-dust-A",
+    "label": "班尼特/flower/atkFlat+defPct",
+    "ok": true,
+    "detail": {
+     "oldV": [
+      0.89907,
+      0.89907,
+      0
+     ],
+     "mean": [
+      0.89378,
+      0.89234,
+      0.00161
+     ],
+     "pWin": [
+      0.5234,
+      0.5218,
+      0.00169
+     ],
+     "ePos": [
+      0.14544,
+      0.145
+     ]
+    }
+   }
+  },
+  "winAbs": {
+   "value": 0.00169,
+   "row": {
+    "group": "MC-dust-A",
+    "label": "班尼特/flower/atkFlat+defPct",
+    "ok": true,
+    "detail": {
+     "oldV": [
+      0.89907,
+      0.89907,
+      0
+     ],
+     "mean": [
+      0.89378,
+      0.89234,
+      0.00161
+     ],
+     "pWin": [
+      0.5234,
+      0.5218,
+      0.00169
+     ],
+     "ePos": [
+      0.14544,
+      0.145
+     ]
+    }
+   }
+  }
+ },
+ "synth": {
+  "meanRel": {
+   "value": 0.0000371,
+   "row": {
+    "group": "MC-synth",
+    "label": "安柏/goblet/pyroDmg/atkPct+cr",
+    "ok": true,
+    "detail": {
+     "mean": [
+      1.47639,
+      1.47645,
+      0.0000371
+     ],
+     "pWin": [
+      1,
+      1,
+      1.67e-12
+     ],
+     "ePos": [
+      0.47639,
+      0.47645,
+      "rel:1.15e-4"
+     ],
+     "pInvalid": [
+      0,
+      0
+     ]
+    }
+   }
+  },
+  "winAbs": {
+   "value": 0.000604,
+   "row": {
+    "group": "MC-synth",
+    "label": "甘雨/goblet/cryoDmg/atkPct+cr",
+    "ok": true,
+    "detail": {
+     "mean": [
+      1.02257,
+      1.02257,
+      0.00000401
+     ],
+     "pWin": [
+      0.7993,
+      0.7987,
+      0.000604
+     ],
+     "ePos": [
+      0.02445,
+      0.02444,
+      "rel:1.56e-4"
+     ],
+     "pInvalid": [
+      0,
+      0
+     ]
+    }
+   }
+  }
+ },
+ "resin": {
+  "rRelMax": {
+   "value": 1.22,
+   "row": {
+    "group": "MC-resin",
+    "label": "班尼特/flower/v=1.03",
+    "ok": true,
+    "detail": {
+     "S": [
+      0.2294,
+      0.2266,
+      0.012
+     ],
+     "R": [
+      819,
+      829,
+      "1.22%"
+     ],
+     "capped": [
+      false,
+      false
+     ]
+    }
+   }
+  },
+  "sRelMax": {
+   "value": 0.012,
+   "row": {
+    "group": "MC-resin",
+    "label": "班尼特/flower/v=1.03",
+    "ok": true,
+    "detail": {
+     "S": [
+      0.2294,
+      0.2266,
+      0.012
+     ],
+     "R": [
+      819,
+      829,
+      "1.22%"
+     ],
+     "capped": [
+      false,
+      false
+     ]
+    }
+   }
+  }
+ },
+ "tier": {
+  "meanRel": {
+   "value": 0.0000431,
+   "row": {
+    "group": "MC-dust-tier",
+    "label": "oracle(k=4)/cd+cr",
+    "ok": true,
+    "detail": {
+     "k": [
+      4,
+      4
+     ],
+     "mean": [
+      0.99101,
+      0.99105,
+      0.0000431
+     ],
+     "pWin": [
+      0.3408,
+      0.3416,
+      0.000805
+     ]
+    }
+   }
+  },
+  "winAbs": {
+   "value": 0.000805,
+   "row": {
+    "group": "MC-dust-tier",
+    "label": "oracle(k=4)/cd+cr",
+    "ok": true,
+    "detail": {
+     "k": [
+      4,
+      4
+     ],
+     "mean": [
+      0.99101,
+      0.99105,
+      0.0000431
+     ],
+     "pWin": [
+      0.3408,
+      0.3416,
+      0.000805
+     ]
+    }
+   }
+  }
+ },
+ "arch": {
+  "meanRel": {
+   "value": 0.000159,
+   "row": {
+    "group": "MC-archetype",
+    "label": "emTransform/cd+em",
+    "ok": true,
+    "detail": {
+     "mean": [
+      0.94731,
+      0.94716,
+      0.000159
+     ],
+     "pWin": [
+      0.098,
+      0.0969,
+      0.00115
+     ]
+    }
+   }
+  },
+  "winAbs": {
+   "value": 

@@ -1,0 +1,97 @@
+{
+  "generatedAt": "2026-12-03T09:31:48.757Z",
+  "node": "v24.22.0",
+  "rows": [
+    {
+      "label": "parseSnapshot(demo 4 角色)",
+      "ms": 1.27,
+      "budgetMs": null,
+      "over": false
+    },
+    {
+      "label": "createContext（B 模式）",
+      "ms": 0.14,
+      "budgetMs": null,
+      "over": false
+    },
+    {
+      "label": "evaluatePiece（单件估值，热）",
+      "ms": 0,
+      "budgetMs": null,
+      "over": false
+    },
+    {
+      "label": "analyzeDustPiece（冷，新 ctx 首次）",
+      "ms": 11.34,
+      "budgetMs": null,
+      "over": false
+    },
+    {
+      "label": "analyzeDustPiece（热，曲线已缓存）",
+      "ms": 7.27,
+      "budgetMs": null,
+      "over": false
+    },
+    {
+      "label": "analyzeDustSlot（热，曲线已缓存）",
+      "ms": 8.5,
+      "budgetMs": 500,
+      "over": false
+    },
+    {
+      "label": "analyzeDustPiece（A 模式，冷）",
+      "ms": 10.55,
+      "budgetMs": null,
+      "over": false
+    },
+    {
+      "label": "makeResinCurve（冷，新 ctx）",
+      "ms": 0.07,
+      "budgetMs": null,
+      "over": false
+    },
+    {
+      "label": "makeResinCurve（同 ctx 二次命中缓存）",
+      "ms": 0.01,
+      "budgetMs": null,
+      "over": false
+    },
+    {
+      "label": "makeResinCurve × 5 槽（冷）",
+      "ms": 365.04,
+      "budgetMs": null,
+      "over": false
+    },
+    {
+      "label": "listSynthCombos（goblet）",
+      "ms": 0.05,
+      "budgetMs": null,
+      "over": false
+    },
+    {
+      "label": "analyzeSynthCombo（冷）",
+      "ms": 76.5,
+      "budgetMs": 500,
+      "over": false
+    },
+    {
+      "label": "analyzeSynthCombo（热，曲线已缓存）",
+      "ms": 74.45,
+      "budgetMs": null,
+      "over": false
+    },
+    {
+      "label": "analyzeSynthSlot（热，曲线已缓存）",
+      "ms": 3912.28,
+      "budgetMs": 500,
+      "over": true
+    },
+    {
+      "label": "crossCharacterReport（4 角色，含 5 槽 × 霜寻优）",
+      "ms": 32907.05,
+      "budgetMs": null,
+      "over": false
+    }
+  ],
+  "synthCombos": 61
+}

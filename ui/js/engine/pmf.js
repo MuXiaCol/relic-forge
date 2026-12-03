@@ -92,51 +92,168 @@ export function tierSumPMF(k) {
   return dist;
 }
 
-/**
- * 单条副词条终值落在「面板贡献」上的分布。
- * 原始值 = offset + (档位和 × max)；面板贡献 = 原始值 × factor。
- * @param {object} p
- * @param {number} p.count       本条吃到的强化次数
- * @param {number} p.extraDraws  额外初始档位次数（重塑=0，霜/掉落=1）
- * @param {number} p.offset      固定偏移（重塑时=初始值，单位同 max）
- * @param {number} p.max         满档值（原始单位）
- * @param {number} p.factor      原始值 → 面板量的换算系数
- */
-export function statValueDist({ count, extraDraws, offset, max, factor }) {
-  const ts = tierSumPMF(count + extraDraws);
-  const n = ts.vals.length;
-  const vals = new Array(n);
-  const probs = new Array(n);
-  for (let i = 0; i < n; i++) {
-    vals[i] = factor * (offset + ts.vals[i] * max);
-    probs[i] = ts.probs[i];
-  }
-  return { vals, probs };
-}
+const exactTierSumCache = new Map();
 
-/** 两个离散分布求和（同值合并）。 */
-export function convolveDist(a, b) {
-  const map = new Map();
-  for (let i = 0; i < a.vals.length; i++) {
-    const va = a.vals[i];
-    const pa = a.probs[i];
-    if (pa === 0) continue;
-    for (let j = 0; j < b.vals.length; j++) {
-      const pb = b.probs[j];
-      if (pb === 0) continue;
-      const key = va + b.vals[j];
-      map.set(key, (map.get(key) || 0) + pa * pb);
+/**
+ * 真实档位值下 k 次抽取的和分布（升序值列表 + 概率）。
+ * 与游戏一致：档位值直接用 affixes.json 中的绝对数值（不是 档位×max）。
+ * @param {number[]} tiers 4 个升序档位值
+ * @param {number} k 抽取次数
+ */
+export function tierValuesSumDist(tiers, k) {
+  const key = `${tiers.join(',')}|${k}`;
+  const hit = exactTierSumCache.get(key);
+  if (hit) return hit;
+  let map = new Map([[0, 1]]);
+  for (let i = 0; i < k; i++) {
+    const next = new Map();
+    for (const [v, p] of map) {
+      for (let t = 0; t < 4; t++) {
+        const nv = v + tiers[t];
+        next.set(nv, (next.get(nv) || 0) + p * 0.25);
+      }
     }
+    map = next;
   }
-  const vals = new Array(map.size);
-  const probs = new Array(map.size);
+  const vals = new Float64Array(map.size);
+  const probs = new Float64Array(map.size);
   let idx = 0;
   for (const [v, p] of map) {
     vals[idx] = v;
     probs[idx] = p;
     idx++;
   }
+  // 按值升序（Map 插入顺序通常是升序，这里显式排序保证）
+  const order = Array.from({ length: vals.length }, (_, i) => i).sort((a, b) => vals[a] - vals[b]);
+  const sv = new Float64Array(vals.length);
+  const sp = new Float64Array(vals.length);
+  for (let i = 0; i < order.length; i++) {
+    sv[i] = vals[order[i]];
+    sp[i] = probs[order[i]];
+  }
+  const dist = { vals: sv, probs: sp };
+  exactTierSumCache.set(key, dist);
+  return dist;
+}
+
+/**
+ * 单条副词条终值落在「面板贡献」上的分布。
+ * 原始值 = offset + (档位值和)；面板贡献 = 原始值 × factor。
+ * @param {object} p
+ * @param {number} p.count       本条吃到的强化次数
+ * @param {number} p.extraDraws  额外初始档位次数（重塑=0，霜/掉落=1）
+ * @param {number} p.offset      固定偏移（重塑时=初始值，单位同 max）
+ * @param {number} p.max         满档值（原始单位；缺 tiers 时回退 档位×max）
+ * @param {number} p.factor      原始值 → 面板量的换算系数
+ * @param {number[]} [p.tiers]   真实四档值（affixes.json），推荐传入
+ */
+export function statValueDist({ count, extraDraws, offset, max, factor, tiers }) {
+  const k = count + extraDraws;
+  let baseVals;
+  let baseProbs;
+  if (tiers && tiers.length === 4) {
+    const d = tierValuesSumDist(tiers, k);
+    baseVals = d.vals;
+    baseProbs = d.probs;
+  } else {
+    const ts = tierSumPMF(k);
+    baseVals = new Array(ts.vals.length);
+    for (let i = 0; i < ts.vals.length; i++) baseVals[i] = ts.vals[i] * max;
+    baseProbs = ts.probs;
+  }
+  const n = baseVals.length;
+  const vals = new Array(n);
+  const probs = new Array(n);
+  for (let i = 0; i < n; i++) {
+    vals[i] = factor * (offset + baseVals[i]);
+    probs[i] = baseProbs[i];
+  }
   return { vals, probs };
+}
+
+const HASH_BUF = new Float64Array(1);
+const HASH_U32 = new Uint32Array(HASH_BUF.buffer);
+
+function hashDouble(v) {
+  HASH_BUF[0] = v;
+  let h = Math.imul(HASH_U32[0], 0x9e3779b1) ^ Math.imul(HASH_U32[1], 0x85ebca77);
+  h = Math.imul(h ^ (h >>> 16), 0x7feb352d);
+  h = Math.imul(h ^ (h >>> 15), 0x846ca68b);
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
+/** 两个离散分布求和（同值合并）。使用开放寻址哈希表，避免 Map 开销（分布可能上万项）。 */
+export function convolveDist(a, b) {
+  const na = a.vals.length;
+  const nb = b.vals.length;
+  const maxSize = na * nb;
+  if (maxSize <= 64) {
+    // 小分布用 Map 更省内存
+    const map = new Map();
+    for (let i = 0; i < na; i++) {
+      const va = a.vals[i];
+      const pa = a.probs[i];
+      if (pa === 0) continue;
+      for (let j = 0; j < nb; j++) {
+        const pb = b.probs[j];
+        if (pb === 0) continue;
+        const key = va + b.vals[j];
+        map.set(key, (map.get(key) || 0) + pa * pb);
+      }
+    }
+    const vals = new Array(map.size);
+    const probs = new Array(map.size);
+    let idx = 0;
+    for (const [v, p] of map) {
+      vals[idx] = v;
+      probs[idx] = p;
+      idx++;
+    }
+    return { vals, probs };
+  }
+  let cap = 32;
+  while (cap < maxSize * 2) cap <<= 1;
+  const mask = cap - 1;
+  const keys = new Float64Array(cap);
+  const probs = new Float64Array(cap);
+  const used = new Uint8Array(cap);
+  let count = 0;
+  for (let i = 0; i < na; i++) {
+    const va = a.vals[i];
+    const pa = a.probs[i];
+    if (pa === 0) continue;
+    for (let j = 0; j < nb; j++) {
+      const pb = b.probs[j];
+      if (pb === 0) continue;
+      const v = va + b.vals[j];
+      const p = pa * pb;
+      let slot = hashDouble(v) & mask;
+      for (;;) {
+        if (!used[slot]) {
+          used[slot] = 1;
+          keys[slot] = v;
+          probs[slot] = p;
+          count++;
+          break;
+        }
+        if (keys[slot] === v) {
+          probs[slot] += p;
+          break;
+        }
+        slot = (slot + 1) & mask;
+      }
+    }
+  }
+  const vals = new Array(count);
+  const pr = new Array(count);
+  let idx = 0;
+  for (let s = 0; s < cap; s++) {
+    if (!used[s]) continue;
+    vals[idx] = keys[s];
+    pr[idx] = probs[s];
+    idx++;
+  }
+  return { vals, probs: pr };
 }
 
 /** 多个分布求和。 */
@@ -240,9 +357,46 @@ export function dropBranches(N, kRelevant) {
  * pmf 的 key 用 6 位小数（Math.round(V*1e6)）。
  */
 export function createAccumulator({ oldV = 1, mode = 'B' } = {}) {
-  const pmf = new Map();
+  // 开放寻址哈希表（整数 key = round(V*1e6)），比 Map 快数倍；A 模式单模板可能累加上百万状态。
+  let cap = 1024;
+  let keys = new Int32Array(cap);
+  let probs = new Float64Array(cap);
+  let used = new Uint8Array(cap);
+  let size = 0;
+  const maskOf = (c) => c - 1;
+  const put = (key, p) => {
+    let slot = (Math.imul(key, 0x9e3779b1) >>> 0) & maskOf(cap);
+    for (;;) {
+      if (!used[slot]) {
+        used[slot] = 1;
+        keys[slot] = key;
+        probs[slot] = p;
+        size++;
+        if (size > cap * 0.65) grow();
+        return;
+      }
+      if (keys[slot] === key) {
+        probs[slot] += p;
+        return;
+      }
+      slot = (slot + 1) & maskOf(cap);
+    }
+  };
+  const grow = () => {
+    const oldCap = cap;
+    const oldKeys = keys;
+    const oldProbs = probs;
+    const oldUsed = used;
+    cap <<= 1;
+    keys = new Int32Array(cap);
+    probs = new Float64Array(cap);
+    used = new Uint8Array(cap);
+    size = 0;
+    for (let i = 0; i < oldCap; i++) {
+      if (oldUsed[i]) put(oldKeys[i], oldProbs[i]);
+    }
+  };
   const acc = {
-    pmf,
     pInvalid: 0,
     pWin: 0,
     pTie: 0,
@@ -262,8 +416,7 @@ export function createAccumulator({ oldV = 1, mode = 'B' } = {}) {
         return;
       }
       acc.legalMass += p;
-      const key = Math.round(V * 1e6);
-      pmf.set(key, (pmf.get(key) || 0) + p);
+      put(Math.round(V * 1e6), p);
       if (V > oldV + 1e-9) {
         acc.pWin += p;
         acc.ePositive += p * (V - oldV);
@@ -273,6 +426,17 @@ export function createAccumulator({ oldV = 1, mode = 'B' } = {}) {
         acc.pTie += p;
       }
       acc.eNet += p * (V - oldV);
+    },
+    /** 升序 [[v, p], ...]（6 位小数）。 */
+    toArray(minProb = 0) {
+      const out = [];
+      for (let i = 0; i < cap; i++) {
+        if (!used[i]) continue;
+        if (probs[i] <= minProb) continue;
+        out.push([keys[i] / 1e6, probs[i]]);
+      }
+      out.sort((a, b) => a[0] - b[0]);
+      return out;
     },
   };
   return acc;
@@ -297,8 +461,13 @@ export function pmfMapToArray(pmf, minProb = 0) {
  * evaluate(delta): 由 value.js 编译出的快速估值函数，把结果写入共享 state 对象：
  *        state.V / state.ok / state.crDown / state.erBreak。
  * acc: createAccumulator 实例。
+ *
+ * erSide: 充能副词条不参与 V、只参与「充能底线」合法性时的解析化处理
+ *         { index, erBase, erMin, erMode, erPenalty }（index<0 表示该词条恒不存在，忽略）
+ * crSide: 暴击副词条不参与 V、只参与「暴击率倒退」风险时的解析化处理
+ *         { index, p0Cr, oldCr }
  */
-export function buildBranchedPMF({ stats, branches, dims, evaluate, acc, state }) {
+export function buildBranchedPMF({ stats, branches, dims, evaluate, acc, state, erSide = null, crSide = null }) {
   const dimKeys = dims;
   const nDims = dimKeys.length;
   // 每条相关词条 → 维度下标
@@ -310,37 +479,103 @@ export function buildBranchedPMF({ stats, branches, dims, evaluate, acc, state }
   const delta = {};
   for (const d of dimKeys) delta[d] = 0;
   const dimDists = new Array(nDims).fill(null);
+  const statDistCache = stats.map(() => new Map());
+  const statDistOf = (i, count) => {
+    let hit = statDistCache[i].get(count);
+    if (hit) return hit;
+    const stat = stats[i];
+    hit = statValueDist({
+      count,
+      extraDraws: stat.extraDraws,
+      offset: stat.offset || 0,
+      max: stat.max,
+      factor: stat.factor,
+      tiers: stat.tiers,
+    });
+    statDistCache[i].set(count, hit);
+    return hit;
+  };
+  const erActive = erSide && erSide.index >= 0 && erSide.erMin > 0;
+  const erConst = erSide && erSide.index < 0 && erSide.erMin > 0 ? erSide : null;
+  const erConstBreak = erConst ? erConst.erBase < erConst.erMin - 1e-9 : false;
   for (let bIdx = 0; bIdx < branches.length; bIdx++) {
     const branch = branches[bIdx];
+    let baseP = branch.p;
+    let pInvalidBranch = 0;
+    let pErBreakBranch = 0;
+    let erLegalMass = 1;
+    let erInvalidMass = 0;
+    let constPenalty = 1;
+    if (erConstBreak) {
+      acc.pErBreak += branch.p;
+      if (erConst.erMode === 'hard') {
+        acc.pInvalid += branch.p;
+        continue;
+      }
+      constPenalty = erConst.erPenalty;
+    }
+    if (erActive) {
+      const stat = stats[erSide.index];
+      const erDist = statDistOf(erSide.index, branch.counts[erSide.index]);
+      let legal = 0;
+      for (let k = 0; k < erDist.vals.length; k++) {
+        if (erSide.erBase + erDist.vals[k] >= erSide.erMin - 1e-9) legal += erDist.probs[k];
+      }
+      erLegalMass = legal;
+      erInvalidMass = 1 - legal;
+      if (erSide.erMode === 'hard') {
+        pInvalidBranch = branch.p * erInvalidMass;
+        pErBreakBranch = pInvalidBranch;
+        acc.pInvalid += pInvalidBranch;
+        acc.pErBreak += pErBreakBranch;
+        baseP = branch.p * erLegalMass;
+        if (baseP <= 0) continue;
+      } else {
+        acc.pErBreak += branch.p * erInvalidMass;
+      }
+    }
+    if (crSide && crSide.index >= 0) {
+      const stat = stats[crSide.index];
+      const crDist = statDistOf(crSide.index, branch.counts[crSide.index]);
+      let pDown = 0;
+      for (let k = 0; k < crDist.vals.length; k++) {
+        if (crSide.p0Cr + crDist.vals[k] < crSide.oldCr - 1e-9) pDown += crDist.probs[k];
+      }
+      if (pDown > 0) acc.pCrDown += branch.p * pDown;
+    }
     let any = false;
     for (let gi = 0; gi < nDims; gi++) dimDists[gi] = null;
     for (let r = 0; r < relevant.length; r++) {
       const { stat, di, i } = relevant[r];
-      const dist = statValueDist({
-        count: branch.counts[i],
-        extraDraws: stat.extraDraws,
-        offset: stat.offset || 0,
-        max: stat.max,
-        factor: stat.factor,
-      });
+      const dist = statDistOf(i, branch.counts[i]);
       any = true;
       const cur = dimDists[di];
       dimDists[di] = cur ? convolveDist(cur, dist) : dist;
     }
+    const softEr = erActive && erSide.erMode === 'soft' && erInvalidMass > 0;
+    const errPenalty = softEr ? erSide.erPenalty : 1;
+    const addState = (V, p) => {
+      if (p <= 0) return;
+      if (softEr) {
+        if (erLegalMass > 0) acc.add(state.V, p * erLegalMass, true, state.crDown, false);
+        acc.add(state.V * errPenalty, p * erInvalidMass, true, state.crDown, true);
+      } else {
+        acc.add(state.V * constPenalty, p, state.ok, state.crDown, state.erBreak);
+      }
+    };
     if (!any) {
       // 没有任何相关词条：该分支只对应一个终态
       evaluate(delta);
-      acc.add(state.V, branch.p, state.ok, state.crDown, state.erBreak);
+      addState(state.V, baseP);
       continue;
     }
     // 递归枚举各维度取值
-    const stack = new Array(nDims).fill(0);
     const rec = (gi, p) => {
       // 跳过没有分布的维度（恒为 0）
       while (gi < nDims && !dimDists[gi]) gi++;
       if (gi >= nDims) {
         evaluate(delta);
-        acc.add(state.V, p, state.ok, state.crDown, state.erBreak);
+        addState(state.V, p);
         return;
       }
       const dist = dimDists[gi];
@@ -355,7 +590,7 @@ export function buildBranchedPMF({ stats, branches, dims, evaluate, acc, state }
       }
       delta[dimName] = 0;
     };
-    rec(0, branch.p);
+    rec(0, baseP);
   }
   return acc;
 }

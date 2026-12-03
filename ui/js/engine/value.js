@@ -84,7 +84,11 @@ export function pieceContribution(piece, white, dmgPropId) {
       case 'atkPct': c.atk += v * white.atk; break;
       case 'defFlat': c.def += v; break;
       case 'defPct': c.def += v * white.def; break;
-      default: c[stat.dim] += v;
+      case 'em': c.em += v; break;
+      case 'er': c.er += v; break;
+      case 'cr': c.cr += v; break;
+      case 'cd': c.cd += v; break;
+      default: break;
     }
   }
   return c;
@@ -228,7 +232,9 @@ export function makeDCalculator(profile, rules) {
       for (let i = 0; i < supportKeys.length; i++) {
         const key = supportKeys[i];
         const X = supportNormalized[key](P);
-        const ratio = supportScale[key] > 0 ? thresholdRatio(key === 'cr' ? 'cr' : key, X) : 1;
+        // 阈值 T 是原始面板单位（如 HP 2000），这里把归一化值还原成原始值再算比例
+        const raw = X * supportScale[key];
+        const ratio = supportScale[key] > 0 ? thresholdRatio(key === 'cr' ? 'cr' : key, raw) : 1;
         D += num(supportWeights[key]) * X * ratio;
       }
       return D;
@@ -282,23 +288,25 @@ export function compileBEvaluator(ctx, slot, mainKey, mainValue, variedKeys = []
     if (tstat) {
       const dim = SUBSTAT_PANEL[key].dim;
       for (const t of thresholds) if (t.stat === tstat) dimsSet.add(dim);
-      for (const t of thresholds) if (t.stat === tstat) dimsSet.add(dim);
     }
   }
-  // 风险维度：暴击率倒退 / 充能破线
-  if (varied.some((k) => k === 'cr') || dimsSet.has('cr')) dimsSet.add('cr');
-  const needEr = varied.some((k) => k === 'er') && (ctx.rules.erMin > 0 || ctx.rules.erMode === 'soft');
-  if (needEr) dimsSet.add('er');
   const dims = Array.from(dimsSet);
   const dCalc = ctx.dCalc;
   const oldD = ctx.oldD;
   const oldCr = ctx.panel.cr + ctx.buffsPanel.cr;
-  const erMin = num(ctx.rules.erMin);
+  const erMin = num(ctx.profile.erMin);
   const soft = ctx.rules.erMode === 'soft';
   const hard = ctx.rules.erMode === 'hard';
   const penalty = ctx.rules.erPenalty;
   const panel = ZERO_PANEL();
   const state = { V: 0, ok: true, crDown: false, erBreak: false };
+  // 不参与 V 但参与风险/合法性的副词条：解析化处理（避免维度爆炸）
+  const erSide = (erMin > 0 && varied.includes('er') && !dimsSet.has('er'))
+    ? { erBase: p0.er, erMin, erMode: ctx.rules.erMode, erPenalty: penalty, index: -1 }
+    : null;
+  const crSide = (varied.includes('cr') && !dimsSet.has('cr'))
+    ? { p0Cr: p0.cr, oldCr, index: -1 }
+    : null;
 
   const evaluate = (delta) => {
     const cr = p0.cr + (delta.cr || 0);
@@ -315,13 +323,13 @@ export function compileBEvaluator(ctx, slot, mainKey, mainValue, variedKeys = []
     const D = dCalc(panel);
     let V = oldD !== 0 ? D / oldD : 0;
     const breakEr = erMin > 0 && er < erMin - 1e-9;
-    if (soft && breakEr) V *= penalty;
+    if (!erSide && soft && breakEr) V *= penalty;
     state.V = V;
-    state.ok = !(hard && breakEr);
-    state.crDown = cr < oldCr - 1e-9;
-    state.erBreak = breakEr;
+    state.ok = erSide ? true : !(hard && breakEr);
+    state.crDown = crSide ? false : cr < oldCr - 1e-9;
+    state.erBreak = erSide ? false : breakEr;
   };
-  return { dims, evaluate, state, p0 };
+  return { dims, evaluate, state, p0, erSide, crSide };
 }
 
 /**
@@ -333,13 +341,15 @@ export function makeAScorer(ctx, slot, mainKey, mainValue) {
   const white = ctx.white;
   const base = ctx.basePanels[slot];
   const main = ctx.mainContribution(mainKey, mainValue);
+  // 「面板中不含本件」的值：本件 = 候选圣遗物（主词条 + 副词条都排除）；外置拐计入。
+  // 契约 §5.5：A 模式 V = Σ w_i·(value_i/max_i) 只算副词条（主词条不计分，跨主词条比较请用 B 模式）。
   const pre = {
-    hp: base.hp + main.hp * 0 + ctx.buffsPanel.hp,
+    hp: base.hp + ctx.buffsPanel.hp,
     atk: base.atk + ctx.buffsPanel.atk,
     def: base.def + ctx.buffsPanel.def,
     em: base.em + ctx.buffsPanel.em,
-    er: base.er + main.er + ctx.buffsPanel.er,
-    cr: base.cr + main.cr + ctx.buffsPanel.cr,
+    er: base.er + ctx.buffsPanel.er,
+    cr: base.cr + ctx.buffsPanel.cr,
   };
   const weights = profile.weights || {};
   const perUnit = {};
@@ -362,82 +372,92 @@ export function makeAScorer(ctx, slot, mainKey, mainValue) {
     perUnit[stat.key] = per;
   }
   const thresholds = thresholdsOf(profile);
-  // 每个面板量：阈值头寸（面板中不含本件的值）
-  const headroom = {};
-  for (const stat of THRESHOLD_STATS) {
-    headroom[stat] = thresholds.filter((t) => t.stat === stat).map((t) => ({
-      T: t.T, wPre: t.wPre, wPost: t.wPost,
-    }));
-  }
   const preStatValue = { hp: pre.hp, atk: pre.atk, def: pre.def, em: pre.em };
-  const crRemaining = Math.max(0, 1 - pre.cr);
   const crCap = rules.crCap !== false;
+  // 剩余暴击空间：面板不含本件 + 外置拐，再扣除候选件主词条的暴击率（契约 §5.5「其余部分 CR」）
+  const mainCr = Number.isFinite(main.cr) ? main.cr : 0;
+  const crRemaining = Math.max(0, 1 - pre.cr - (crCap ? mainCr : 0));
+
+  function unitSizeOf(key) {
+    if (key === 'hpPct') return white.hp;
+    if (key === 'atkPct') return white.atk;
+    if (key === 'defPct') return white.def;
+    return 1;
+  }
+
+  /** 阈值边界（面板单位）：boundary = T − 面板不含本件值（面板中不含本件该属性值）。 */
+  function boundariesOf(tstat) {
+    // 不裁剪 boundary <= 0：该条阈值已达标，整段应按 wPost 计分（契约 §2.1）
+    return thresholds
+      .filter((t) => t.stat === tstat)
+      .map((t) => ({ boundary: t.T - preStatValue[tstat], wPre: t.wPre, wPost: t.wPost }))
+      .sort((a, b) => a.boundary - b.boundary);
+  }
+
+  function integrateWeighted(list, panelUnits) {
+    if (panelUnits <= 0) return 0;
+    const pairs = list
+      .filter((t) => Number.isFinite(t.boundary))
+      .slice()
+      .sort((a, b) => a.boundary - b.boundary);
+    if (!pairs.length) return panelUnits;
+    // 分段积分：边界 = 各阈值头寸（可能 <= 0，表示该条阈值已达标，整段按 wPost）
+    const edges = [0];
+    for (const t of pairs) if (t.boundary > 0 && t.boundary < panelUnits) edges.push(t.boundary);
+    edges.push(panelUnits);
+    let total = 0;
+    for (let i = 1; i < edges.length; i++) {
+      const a = edges[i - 1];
+      const b = edges[i];
+      if (b <= a) continue;
+      const mid = (a + b) / 2;
+      let w = 1;
+      for (let j = 0; j < pairs.length; j++) w *= mid < pairs[j].boundary ? pairs[j].wPre : pairs[j].wPost;
+      total += w * (b - a);
+    }
+    return total;
+  }
 
   /** 单条副词条贡献分（source 单位）。 */
-  function scoreSub(key, value) {
+  function scoreSub(key, sourceValue) {
     const stat = SUBSTAT_BY_KEY[key];
     if (!stat) return 0;
     const per = perUnit[key];
     if (!per) return 0;
-    const unitSize = stat.pct && (key === 'hpPct' || key === 'atkPct' || key === 'defPct')
-      ? white[key === 'hpPct' ? 'hp' : key === 'atkPct' ? 'atk' : 'def']
-      : 1;
-    const panelUnits = stat.pct ? value * unitSize : value;
-    if (key === 'cr') {
-      const capped = crCap ? Math.min(panelUnits, crRemaining) : panelUnits;
-      return per * capped;
-    }
+    const unitSize = unitSizeOf(key);
+    const panelUnits = stat.pct ? sourceValue * unitSize : sourceValue;
+    if (key === 'cr' && crCap) return per * Math.min(panelUnits, crRemaining);
     const tstat = SUBSTAT_TO_THRESHOLD_STAT[key];
-    if (tstat && headroom[tstat].length) {
-      return (per / unitSize) * weightedContribution(tstat, panelUnits, preStatValue[tstat]);
+    if (tstat) {
+      const list = boundariesOf(tstat);
+      if (list.length) return (per / unitSize) * integrateWeighted(list, panelUnits);
     }
     return (per / unitSize) * panelUnits;
   }
 
-  function weightedContribution(tstat, panelUnits, preVal) {
-    if (panelUnits <= 0) return 0;
-    // 阈值边界（面板单位）：headroom_i = T_i - preVal；按 T 升序切段，段内权重 = Π(达标?wPost:wPre)
-    const list = headroom[tstat]
-      .map((t) => ({ boundary: t.T - preVal, wPre: t.wPre, wPost: t.wPost }))
-      .filter((t) => t.boundary > 0)
-      .sort((a, b) => a.boundary - b.boundary);
-    if (!list.length) return panelUnits;
-    let total = 0;
-    let prev = 0;
-    for (let i = 0; i < list.length; i++) {
-      const boundary = Math.min(list[i].boundary, panelUnits);
-      if (boundary <= prev) {
-        // 本段起点已过：更新权重后继续
-      }
-      let w = 1;
-      for (let j = 0; j < list.length; j++) {
-        const mid = (prev + boundary) / 2;
-        w *= mid < list[j].boundary ? list[j].wPre : list[j].wPost;
-      }
-      if (boundary > prev) total += w * (boundary - prev);
-      prev = boundary;
-      if (prev >= panelUnits) return total;
-    }
-    // 剩余段：全部达标
-    let w = 1;
-    for (let j = 0; j < list.length; j++) w *= list[j].wPost;
-    total += w * Math.max(0, panelUnits - prev);
-    return total;
-  }
-
-  /** 单件圣遗物的 A 分（只算副词条，主词条不参与；契约 §5.5 字面口径）。 */
+  /** 单件圣遗物的 A 分：只累加副词条（契约 §5.5）。 */
   function scorePiece(piece) {
     let s = 0;
     for (const sub of (piece && piece.substats) || []) s += scoreSub(sub.key, sub.value);
     return s;
   }
 
-  /** 面板充能（用于充能底线判定）。 */
-  function panelEr(erSubValue) {
-    return pre.er + (Number.isFinite(erSubValue) ? erSubValue : 0);
+  /** 本件暴击词条贡献分（A 模式风险口径）。 */
+  function crContribution(piece) {
+    let s = 0;
+    for (const sub of (piece && piece.substats) || []) {
+      if (sub.key === 'cr') s += scoreSub('cr', sub.value);
+    }
+    return s;
   }
 
-  return { scoreSub, scorePiece, perUnit, pre, headroom, crRemaining, panelEr, thresholds, crCap };
+  /** 面板充能（用于充能底线判定）：面板不含本件 + 主词条（若为主充能）+ 副词条充能。 */
+  function panelEr(erSubValue) {
+    const mainEr = mainKey === 'er' && Number.isFinite(Number(mainValue)) ? Number(mainValue) : 0;
+    return pre.er + mainEr + (Number.isFinite(erSubValue) ? erSubValue : 0);
+  }
+
+  return { scoreSub, scorePiece, crContribution, perUnit, pre, thresholds, panelEr, crCap, crRemaining };
 }
 
 /**
@@ -520,19 +540,22 @@ export function buildContext(store, { snapshot, avatar, profile, rules }) {
       return c;
     },
     _mainCache: new Map(),
-    erMin: num(normalizedRules.erMin),
+    erMin: num(profile.erMin),
     tmpPanel: ZERO_PANEL(),
   };
   ctx.oldD = ctx.dCalc(panelWithBuffs);
   if (!(ctx.oldD > 0)) {
     ctx.warnings.push('当前面板的输出指标为 0，请检查角色 / 武器数据');
   }
-  // A 模式旧件分（每槽）
+  // A 模式旧件分（每槽；含主词条等价词条）
+  ctx.oldA = {};
+  ctx.oldACr = {};
   for (const slot of SLOTS) {
     const piece = pieces[slot];
     if (!piece) continue;
     const scorer = makeAScorer(ctx, slot, piece.mainKey, piece.mainValue);
     ctx.oldA[slot] = scorer.scorePiece(piece);
+    ctx.oldACr[slot] = scorer.crContribution(piece);
   }
   return ctx;
 }
@@ -563,7 +586,7 @@ export function evaluatePiece(ctx, piece) {
     let score = scorer.scorePiece(piece);
     const erSub = piece.substats.find((s) => s.key === 'er');
     const er = scorer.panelEr(erSub ? erSub.value : 0);
-    const breakEr = ctx.rules.erMin > 0 && er < ctx.rules.erMin - 1e-9;
+    const breakEr = ctx.erMin > 0 && er < ctx.erMin - 1e-9;
     let ok = true;
     if (breakEr) {
       if (ctx.rules.erMode === 'hard') ok = false;
@@ -579,7 +602,16 @@ export function evaluatePiece(ctx, piece) {
     delta[dim] = (delta[dim] || 0) + sub.value * substatPanelFactor(sub.key, ctx.white);
   }
   evaluator.evaluate(delta);
-  return { V: evaluator.state.V, D: evaluator.state.V * ctx.oldD, ok: evaluator.state.ok, warnings };
+  let V = evaluator.state.V;
+  let ok = evaluator.state.ok;
+  if (evaluator.erSide) {
+    const erSub = (piece.substats || []).find((s) => s.key === 'er');
+    const er = evaluator.p0.er + (erSub ? erSub.value : 0);
+    const breakEr = ctx.erMin > 0 && er < ctx.erMin - 1e-9;
+    ok = !(ctx.rules.erMode === 'hard' && breakEr);
+    if (ctx.rules.erMode === 'soft' && breakEr) V *= ctx.rules.erPenalty;
+  }
+  return { V, D: V * ctx.oldD, ok, warnings };
 }
 
 /** 副词条 source 值 → 面板维度增量系数。 */
@@ -611,20 +643,32 @@ export function substatPanelFactor(key, white) {
 export function buildAdditivePMF({
   stats, branches, makeDist, scoreOf, acc,
   erIndex = -1, erBase = 0, erMin = 0, erMode = 'hard', erPenalty = 0.5,
-  oldCrScore = 0, crIndex = -1,
+  oldCrScore = 0, crIndex = -1, crOffset = 0, baseScore = 0,
 }) {
   const erBreakAt = erMin > 0 ? erMin - 1e-9 : -Infinity;
-  const crDownConst = crIndex >= 0 ? null : oldCrScore > 1e-9;
+  const crDownConst = crIndex < 0 ? crOffset < oldCrScore - 1e-9 : false;
+  const withBase = (score) => baseScore + score;
+  // 同一 (stat, 强化次数) 的贡献分分布会被多个分支复用
+  const distCache = new Array(stats.length);
+  for (let i = 0; i < stats.length; i++) distCache[i] = new Map();
+  const scoredDistOf = (i, count) => {
+    const cache = distCache[i];
+    let hit = cache.get(count);
+    if (hit) return hit;
+    const d = makeDist(i, count);
+    const scored = { vals: new Array(d.vals.length), probs: d.probs, src: d.vals };
+    for (let k = 0; k < d.vals.length; k++) scored.vals[k] = scoreOf(stats[i].key, d.vals[k]);
+    cache.set(count, scored);
+    return scored;
+  };
   for (let b = 0; b < branches.length; b++) {
     const branch = branches[b];
     const dists = [];
     let erDist = null;
     let crDist = null;
     for (let i = 0; i < stats.length; i++) {
-      const d = makeDist(i, branch.counts[i]);
-      const scored = { vals: new Array(d.vals.length), probs: d.probs };
-      for (let k = 0; k < d.vals.length; k++) scored.vals[k] = scoreOf(stats[i].key, d.vals[k]);
-      if (i === erIndex) erDist = { src: d.vals, scored };
+      const scored = scoredDistOf(i, branch.counts[i]);
+      if (i === erIndex) erDist = { src: scored.src, probs: scored.probs, scored };
       else if (i === crIndex) {
         crDist = scored;
         dists.push(scored);
@@ -633,13 +677,13 @@ export function buildAdditivePMF({
       }
     }
     // 暴击贡献倒退（与其它词条独立）
-    let pCrDownBranch;
+    let pCrDownBranch = crDownConst ? 1 : 0;
     if (crDist) {
       let p = 0;
-      for (let k = 0; k < crDist.vals.length; k++) if (crDist.vals[k] < oldCrScore - 1e-9) p += crDist.probs[k];
+      for (let k = 0; k < crDist.vals.length; k++) {
+        if (crOffset + crDist.vals[k] < oldCrScore - 1e-9) p += crDist.probs[k];
+      }
       pCrDownBranch = p;
-    } else {
-      pCrDownBranch = crDownConst ? 1 : 0;
     }
     if (pCrDownBranch) acc.pCrDown += branch.p * pCrDownBranch;
 
@@ -654,17 +698,12 @@ export function buildAdditivePMF({
         target.probs.push(erDist.probs[k]);
       }
       const addConv = (erPart, multiplier) => {
-        if (!erPart.vals.length) return { p: 0 };
         const conv = convolveDist(base, { vals: erPart.vals, probs: erPart.probs });
-        let sum = 0;
         for (let k = 0; k < conv.vals.length; k++) {
           const p = branch.p * conv.probs[k];
-          sum += conv.probs[k];
-          acc.add(conv.vals[k] * multiplier, p, true, false, false);
+          acc.add(withBase(conv.vals[k]) * multiplier, p, true, false, false);
         }
-        return { p: sum };
       };
-      const legalSum = legal.probs.reduce((a, b2) => a + b2, 0);
       const illegalSum = illegal.probs.reduce((a, b2) => a + b2, 0);
       if (legal.vals.length) addConv(legal, 1);
       if (illegal.vals.length) {
@@ -681,7 +720,7 @@ export function buildAdditivePMF({
       }
       const multiplier = breakEr ? erPenalty : 1;
       for (let k = 0; k < base.vals.length; k++) {
-        acc.add(base.vals[k] * multiplier, branch.p * base.probs[k], true, false, breakEr);
+        acc.add(withBase(base.vals[k]) * multiplier, branch.p * base.probs[k], true, false, breakEr);
       }
     }
   }

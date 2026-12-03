@@ -1294,10 +1294,14 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   font-weight: 650;
   padding: 2px 8px;
   border-radius: 999px;
-  background: var(--status-on-bg);
-  color: var(--status-on-fg);
+  background: var(--bg-chip);
+  color: var(--ink-secondary);
   white-space: nowrap;
 }
+
+.art-badge.neutral { background: var(--bg-chip); color: var(--ink-secondary); }
+.art-badge.warn { background: var(--status-partial-bg); color: var(--status-partial-fg); }
+.art-badge.danger { background: var(--status-danger-bg); color: var(--status-danger-fg); }
 
 .art-chevron { color: var(--ink-muted); display: inline-flex; transition: transform 0.2s var(--ease-out); }
 .art-chevron svg { width: 15px; height: 15px; }
@@ -1873,6 +1877,9 @@ body.dark .modal-backdrop { background: rgba(0, 0, 0, 0.55); }
 
 .confirm-body { font-size: 12.5px; color: var(--ink-secondary); line-height: 1.6; padding: 4px 0 8px; }
 
+/* 截图 / 调试场景：底部留白，保证滚动定位可以把任意卡片顶到可视区顶部 */
+body.scene-shot .col-right { padding-bottom: 60vh; }
+
 /* ============================== 响应式 ============================== */
 
 @media (max-width: 1180px) {
@@ -1883,15 +1890,28 @@ body.dark .modal-backdrop { background: rgba(0, 0, 0, 0.55); }
   html, body { overflow: hidden; }
   .app-body { overflow-y: auto; overflow-x: hidden; }
   .workspace { flex-direction: column; overflow: visible; padding-bottom: 16px; }
-  .col-left, .col-right {
+  .col-left {
     width: auto;
     flex: 0 0 auto;
     overflow: visible;
     min-height: 0;
     padding-right: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 10px;
+    align-items: start;
   }
-  .col-right { flex-direction: column; }
+  .col-right {
+    width: auto;
+    flex: 0 0 auto;
+    overflow: visible;
+    min-height: 0;
+    padding-right: 0;
+    flex-direction: column;
+  }
   .topbar { cursor: default; }
+  body.scene-shot .workspace { padding-bottom: 60vh; }
+  body.scene-shot .col-right { padding-bottom: 0; }
 }
 
 @media (max-width: 760px) {

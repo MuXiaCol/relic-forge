@@ -55,15 +55,20 @@ for (const theme of themes) {
     const qs = new URLSearchParams();
     qs.set(mode, '1');
     qs.set('scene', scene);
+    qs.set('tab', scene === 'data' ? 'data' : scene);
     if (theme === 'dark') qs.set('dark', '1');
     const url = baseUrl + (baseUrl.includes('?') ? '&' : '?') + qs.toString();
     const result = { scene, theme, url, ok: true, errors: [], warnings: [] };
     try {
-      await page.goto(url, { waitUntil: 'networkidle2', timeout: 30000 });
+      await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
       await page.waitForFunction('window.__UI_READY__ === true', { timeout: 25000 }).catch(() => {
         result.warnings.push('UI 未在 25s 内上报 __UI_READY__');
       });
-      await new Promise((r) => setTimeout(r, 1200));
+      if (scene === 'rank') {
+        // 真实引擎全展柜榜单需要较长时间（按角色分片 + 进度条），等它算完再截图
+        await page.waitForFunction(() => !/生成榜单|正在生成/.test(document.body.innerText), { timeout: 120000 }).catch(() => {});
+      }
+      await new Promise((r) => setTimeout(r, 1500));
       const dom = await page.evaluate(() => {
         const cards = document.querySelectorAll('.widget-card, .card, [data-card]').length;
         const bodyBg = getComputedStyle(document.body).backgroundColor;
@@ -106,3 +111,5 @@ const bad = results.filter((r) => !r.ok).length;
 const warn = results.filter((r) => r.warnings.length).length;
 console.log(`\n[e2e] 完成：${results.length} 个场景，失败 ${bad}，警告 ${warn}，报告 ${path.join(outDir, 'report.json')}`);
 process.exit(failed ? 1 : 0);
+
+

@@ -22,3 +22,6 @@ state/
 *.tmp
 Thumbs.db
 .DS_Store
+
+# 构建时生成的嵌入式 UI 包
+src/Resources/

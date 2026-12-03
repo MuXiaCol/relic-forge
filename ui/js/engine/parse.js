@@ -19,6 +19,7 @@ const PCT_PROP_IDS = new Set(
 export function buildStaticStore(staticData = {}) {
   const affix = new Map();
   const affixMax = new Map(); // rarity -> Map(propId -> maxValue)
+  const tierGroups = new Map(); // rarity -> Map(propId -> [values])
   const rawAffixes = staticData.affixes || {};
   for (const [idStr, def] of Object.entries(rawAffixes)) {
     const id = Number(idStr);
@@ -43,10 +44,30 @@ export function buildStaticStore(staticData = {}) {
       affixMax.set(rarity, perRarity);
     }
     if (!(perRarity.get(propId) >= value)) perRarity.set(propId, value);
+    let tierMap = tierGroups.get(rarity);
+    if (!tierMap) {
+      tierMap = new Map();
+      tierGroups.set(rarity, tierMap);
+    }
+    let arr = tierMap.get(propId);
+    if (!arr) {
+      arr = [];
+      tierMap.set(propId, arr);
+    }
+    arr.push(value);
+  }
+  // 真实档位表：每 (rarity, propId) 4 个档位值（升序 = 0.7/0.8/0.9/1.0），用于精确强化分布
+  const tierValues = new Map();
+  for (const [rarity, tierMap] of tierGroups) {
+    for (const [propId, arr] of tierMap) {
+      const uniq = Array.from(new Set(arr)).sort((a, b) => a - b);
+      tierValues.set(`${rarity}:${propId}`, uniq);
+    }
   }
   return {
     affix,
     affixMax,
+    tierValues,
     mainstats: staticData.mainstats || {},
     sets: staticData.sets || {},
     chars: staticData.chars || {},
@@ -54,6 +75,25 @@ export function buildStaticStore(staticData = {}) {
     presets: staticData.presets || null,
     meta: staticData.meta || null,
   };
+}
+
+/**
+ * 某副词条的真实四档值（绝对数值，升序）。缺数据时回退 0.7/0.8/0.9/1.0 × max（契约 §5.6）。
+ * @param {object} store buildStaticStore 产物
+ * @param {string|number} keyOrPropId 副词条 key 或 propId
+ * @param {number} rarity 稀有度，默认 5
+ */
+export function statTierValues(store, keyOrPropId, rarity = 5) {
+  const propId = typeof keyOrPropId === 'number'
+    ? keyOrPropId
+    : (SUBSTAT_BY_KEY[keyOrPropId]?.propId ?? MAIN_DEFS[keyOrPropId]?.propId);
+  if (propId != null) {
+    const hit = store.tierValues && store.tierValues.get(`${rarity}:${propId}`);
+    if (hit && hit.length === 4) return hit;
+    const stat = SUBSTAT_BY_PROP_ID[propId];
+    if (stat) return TIERS.map((t) => t * stat.max);
+  }
+  return null;
 }
 
 /** 读主词条数值：优先 mainstats["rarity:level"]，兼容 Enka 原始 relic_levels（内层 21 = +20）。 */

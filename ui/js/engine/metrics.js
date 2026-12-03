@@ -1,7 +1,7 @@
 // relic-forge 计算引擎 · 指标（契约 §5.6）
 // 把精确 PMF 汇总成 hist / stats / win / delta / risk / resin / scorePerCost。
 
-import { pmfMapToArray } from './pmf.js';
+// 累计器自带 toArray()
 
 /** 从 PMF 计算分位点等统计量（概率按合法质量归一）。 */
 export function pmfStats(pmf) {
@@ -86,7 +86,7 @@ export function histogram(valuesOrPmf, bins = 40) {
  * @param {object} p.meta 其余字段（slot/targets/main...）
  */
 export function finalizeAnalysis({ kind, acc, oldV, cost, rules, resinCurve = null, ...meta }) {
-  const pmf = pmfMapToArray(acc.pmf);
+  const pmf = acc.toArray();
   const stats = pmfStats(pmf);
   const hist = histogram(pmf, 40);
   const win = {
@@ -109,7 +109,9 @@ export function finalizeAnalysis({ kind, acc, oldV, cost, rules, resinCurve = nu
   if (resinCurve) {
     const atOld = resinCurve.at(oldV);
     const atNew = resinCurve.at(oldV + acc.ePositive);
-    const saved = atNew.R <= atOld.R ? atOld.R - atNew.R : 0;
+    // R(v) = 期望刷出一件估值 ≥ v 的圣遗物所需树脂（随 v 单调不减，见规范 v2 §3.4）。
+    // 等价节省体力 = 刷到「旧值 + 正收益期望落点」所需树脂 − 当前旧值所需树脂。
+    const saved = atNew.R > atOld.R ? atNew.R - atOld.R : 0;
     resin = {
       Rold: atOld.R,
       Rnew: atNew.R,
@@ -119,11 +121,13 @@ export function finalizeAnalysis({ kind, acc, oldV, cost, rules, resinCurve = nu
     };
   }
   const scorePerCost = rules.objective === 'deltaPerCost'
-    ? (cost > 0 ? acc.eNet / cost : 0)
+    ? (cost > 0 ? acc.ePositive / cost : 0)
     : resin.savedPerCost;
   return {
     kind,
     ...meta,
+    cost,
+    legal: true,
     oldV,
     pmf,
     hist,
@@ -137,8 +141,8 @@ export function finalizeAnalysis({ kind, acc, oldV, cost, rules, resinCurve = nu
   };
 }
 
-/** 按 rules.objective 取排序键（报告可用不同 objective 重排）。 */
+/** 按 objective 取排序键（报告可用不同 objective 重排）。 */
 export function sortKeyOf(analysis, objective) {
-  if (objective === 'deltaPerCost') return analysis.delta.eNet / (analysis.cost || 1);
+  if (objective === 'deltaPerCost') return analysis.delta.ePositive / (analysis.cost || 1);
   return analysis.resin.savedPerCost;
 }

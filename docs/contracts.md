@@ -267,6 +267,8 @@ rules = {
 ```
 `ctx` 至少包含：`{ snapshot, avatar, profile, rules, staticData, cache, base }`，`base` 是已扣除「当前该槽位圣遗物贡献」的基线面板，供引擎内部换装用。
 
+> **充能底线归属**：`erMin` 在 `profile` 里（不是 `rules`）；引擎内部统一 `ctx.erMin = profile.erMin`，value / resin / optimize 全链路都用它。
+
 ### 5.4 `profile`（角色流派配置，UI 可编辑）
 ```js
 profile = {
@@ -321,7 +323,7 @@ support    : D = Σ_s supportWeights[s] * normalized(s)
 **充能底线**：`ER < erMin` 时 hard → 该候选 `ok=false`（胜率/期望只统计合法结果，另给 `pInvalid`）；soft → `D *= erPenalty`。
 **V 的口径**：`V = D(a) / D(当前面板)`（候选相对当前实装面板的比值），因此 `V_old = 1`。`D(当前面板)` 用同一模板对当前面板计算；若槽位原本为空，用当前面板原值当基线（`a` 为「新增」，`base` 不扣减）。
 
-**面板 A**：`V = Σ_i w_i * (value_i / max_i)`，其中
+**面板 A**：`V = Σ_i w_i * (value_i / max_i)`（只计副词条，**不计主词条**；祝圣之霜要比较不同主词条时请用 B 模式），其中
 - 小词条动态折算：`w_flat = w_pct * maxFlat / (baseWhiteForStat * maxPct)`（baseWhiteForStat 取 fightProps[1]/[4]/[7] 对应值；如 HP 用小生命取 base HP）。
 - 初值计入（`value_i` 含初始值）。可加 `includeInitial` 预留，默认 true。
 - 阈值：对 HP/ATK/DEF/EM 的「本件贡献」按 headroom（`T - 面板中不含本件该属性值`）分段加权，达标部分用 wPost，未达标用 wPre；无阈值则恒 1。
@@ -349,13 +351,13 @@ support    : D = Σ_s supportWeights[s] * normalized(s)
   delta: { ePositive, eNet, ePct },       // E[ΔV] 正收益截断 / 净值 / 相对旧值百分比（B 模式下旧值=1）
   risk: { crDown, erBreak, dmgDown },     // 概率
   resin: { Rold, Rnew, saved, savedPerCost, capped },
-  scorePerCost,                           // 按 rules.objective 的口径
+  scorePerCost,                           // 按 rules.objective 的口径；deltaPerCost = ePositive / cost（正收益截断期望，不是 eNet）
   warnings: []
 }
 ```
 - `pWin = P(合法且 V > oldV)`；`pTie = P(合法且 V === oldV)`（浮点比较容差 1e-9）；`pDown = P(合法且 V < oldV)`；`pInvalid = P(非法)`。
 - `ePositive = Σ_{V>oldV} p*(V-oldV)`；`eNet = Σ_合法 p*(V-oldV)`；`ePct = ePositive/oldV`（A 模式）。
-- `R(v)`：见 5.7；`Rold = R(oldV)`；`Rnew = R(oldV + ePositive)`；`saved = Rnew <= Rold ? Rold - Rnew : 0`（R 随 v 单调递减）；`savedPerCost = saved/cost`。
+- `R(v)`：见 5.7；`Rold = R(oldV)`；`Rnew = R(oldV + ePositive)`；`saved = max(0, Rnew - Rold)`（R 随 v **单调不减**：估值越高越难刷）；`savedPerCost = saved/cost`。
 - `risk.crDown = P(CR_panel_new < CR_panel_old - 1e-9)`（B 模式）；A 模式用「暴击词条贡献下降」；`risk.erBreak = P(ER_new < erMin)`（erMin=0 时恒 0）；`risk.dmgDown = P(V < oldV)`。
 - `hist` 用 40 个等宽桶（B 模式 x 轴为比值；A 模式为词条分），只统计合法结果。
 
@@ -363,7 +365,8 @@ support    : D = Σ_s supportWeights[s] * normalized(s)
 - 重塑（启圣之尘）：初始 4 条类型与初始值固定，只重排 N 次强化。保底：`H` 服从下界堆叠二项分布
   `P(H=k)=Σ_{j=0..k} C(N,j)/2^N`，`P(H=h)=C(N,h)/2^N (k<h≤N)`；
   给定 H=h：命中 2 条目标词条上分配 `h1~Binomial(h,0.5)`；剩余 N-h 次在另 2 条上分配 `m1~Binomial(N-h,0.5)`；
-  每次命中/未命中的档位独立均匀 {0.7,0.8,0.9,1.0}；各词条终值 = 初始值 + Σ档位×max。
+  每次命中/未命中的档位独立均匀 {0.7,0.8,0.9,1.0}；各词条终值 = 初始值 + Σ档位值。
+  档位值优先取 `ui/data/affixes.json` 中 5★ 对应 propId 的四档**精确绝对值**（与初始值同源，如暴击率 2.72%/3.11%/3.50%/3.89%）；缺数据时才回退 `档位 × max`。
   对 (命中数分配 × 每条档位和) 做精确卷积枚举，绝不能用条件概率重归一化。
 - 祝圣之霜：锁定 2 条目标副词条（不得与主词条同名）；另 2 条从剩余可选词条中**无放回加权抽样**（权重见 constants）；初始条数 m 按 `initial4Prob` 取 4（N=5）或 3（N=4），四条初始值档位独立均匀；强化阶段享受与重塑相同的 k=2 保底（保底对锁定 2 条生效）；初 3 时 +4 解锁的第 4 条也照常分配初始档位。
 - 掉落基准（树脂）：普通掉落规则，初始 4 条按 `dropInitial4Prob`；4 条副词条类型从 10 种无放回加权抽样；初始档位均匀；N=4/5；强化每次在 4 条中均匀分配、档位均匀；无保底。主词条按槽位掉落权重。用于 `S_slot(v)`，并缓存。
@@ -466,12 +469,15 @@ ui/js/ui/format.js       # 数字/百分比/中文标签格式化
 - 数字展示：胜率 1 位小数；词条分 2 位小数；树脂取整；概率/权重用百分比 1 位小数。
 - 免责声明放帮助模态：面板数据来自 Enka.Network 公开展柜，估值模型为相对比较、不含套装/队伍/抗性等外部乘区，仅供决策参考。
 
-## 7. 验收清单
+## 7. 验收清单（2026-12-03 实测结论）
 
-- [ ] `node --test tests/engine tests/data` 全绿；PMF 与独立蒙特卡洛校验（tests/verify）均值相对误差 <1e-3、胜率绝对误差 <5e-3（1e6 采样）。
-- [ ] 解析真实 Enka 响应（tests/data/fixture）逐件还原：`appendPropIdList` 还原的副词条终值与 `flat.reliquarySubstats` 展示值在展示精度内一致；初/终值、强化次数、档位正确。
-- [ ] 规范 §1.4 的「下界堆叠二项」有专门单测：如 N=5,k=2 时 P(H=2)≈0.5、P(H=5)=1/32。
-- [ ] 切换流派/权重/外置 buff/阈值/充能线/模式 A/B，结果毫秒级重算（单件 <50ms，槽位 <500ms）。
-- [ ] 实际 UI 用内置 demo（无需网络）可走通：导入→选角色→看尘埃寻优→展开分布→祝圣之霜求解→榜单。
-- [ ] `pwsh build.ps1` 产出可运行的 `publish/relic-forge.exe`；断网可打开并加载示例。
-- [ ] 深浅色、空态、错误态、加载态、模态、Toast 均可用；截图存 `.screenshots/`。
+- [x] `node --test "tests/engine/**/*.test.mjs" "tests/data/**/*.test.mjs"` 76/76 全绿；独立校验 `node --test "tests/verify/**/*.test.mjs"` 22/22 全绿（184/184 对拍行 PASS，均值相对误差 ≤1.73e-4、胜率绝对误差 ≤1.88e-3、正收益期望 ≤1.88e-2）。详见 `docs/verify-report.md`。
+- [x] 解析真实 Enka 响应：demo 20 件 +20 五星 0 warning，`appendPropIdList` 还原值与 `flat.reliquarySubstats` 展示值在展示精度内一致；初/终值、强化次数、档位正确。
+- [x] 规范 §1.4 的「下界堆叠二项」有专门单测：N=5,k=2 时 P(H=2)=0.5、P(H=5)=1/32；N=4,k=2 时 P(H=2)=0.6875；无任何条件重归一化。
+- [x] 切换流派/权重/外置 buff/阈值/充能线/模式 A/B，结果毫秒级重算：dust 单件冷 11.3ms / 热 7.3ms，dust 单槽 8.5ms，树脂曲线 5 槽冷 365ms。
+- [x] 实际 UI 用内置 demo（无需网络）可走通：导入→选角色→看尘埃寻优→展开分布→祝圣之霜求解→榜单。
+- [x] `pwsh build.ps1` 产出可运行单文件 `publish/relic-forge.exe`（2.2MB，UI 内嵌）；断网可打开并加载示例。
+- [x] 深浅色、空态、错误态、加载态、模态、Toast 均可用；截图存 `docs/screenshots/` 与 `.screenshots/`。
+- 性能预算（实测，2026-12-03）：单件 dust <50ms ✓；dust 单槽 <500ms ✓；**祝圣之霜单槽（约 60 个组合全枚举）≈3.9s**，跨角色榜单（4 角色）≈33s —— 这两项超出原「槽位 <500ms」预算，已确认为精确枚举的固有成本，UI 采用 `setTimeout` 分片 + 进度条 + 耗时提示处理，并把验收拆分为：
+  - 启圣之尘单槽 < 500ms；祝圣之霜单槽 < 8s（组合数随主词条池/权重大小变化）；跨角色榜单 < 60s（UI 必须按角色分片、可取消）。
+

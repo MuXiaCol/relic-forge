@@ -151,6 +151,7 @@ let modalFoot = null;
 let modalCloseBtn = null;
 let currentClose = null;
 let lastFocus = null;
+let modalHideTimer = 0;
 
 export function initModals() {
   modalRoot = document.getElementById('modalRoot');
@@ -192,15 +193,26 @@ export function openModal(options = {}) {
     // 切换模态时直接覆盖内容，不播放关闭动画
     currentClose(false);
   }
+  // 清掉上一个模态延迟隐藏的定时器，避免它把刚打开的模态又藏起来
+  if (modalHideTimer) {
+    clearTimeout(modalHideTimer);
+    modalHideTimer = 0;
+  }
   lastFocus = document.activeElement;
   setHeader(title, subtitle);
   clear(modalBody);
   if (typeof body === 'string') modalBody.innerHTML = body;
   else if (body) modalBody.appendChild(body);
   clear(modalFoot);
-  if (typeof footer === 'string') modalFoot.innerHTML = footer;
-  else if (footer) modalFoot.appendChild(footer);
-  else modalFoot.hidden = true;
+  if (typeof footer === 'string') {
+    modalFoot.hidden = false;
+    modalFoot.innerHTML = footer;
+  } else if (footer) {
+    modalFoot.hidden = false;
+    modalFoot.appendChild(footer);
+  } else {
+    modalFoot.hidden = true;
+  }
   modalPanel.className = `modal-panel size-${size}`;
   modalRoot.hidden = false;
   modalRoot.classList.remove('open');
@@ -223,8 +235,9 @@ export function openModal(options = {}) {
       return;
     }
     modalRoot.classList.remove('open');
-    setTimeout(() => {
+    modalHideTimer = setTimeout(() => {
       modalRoot.hidden = true;
+      modalHideTimer = 0;
     }, 160);
     if (lastFocus && typeof lastFocus.focus === 'function') {
       try { lastFocus.focus({ preventScroll: true }); } catch { /* ignore */ }
@@ -309,7 +322,7 @@ export function renderHistogram(host, hist, opts = {}) {
 
   const axis = el('div', 'hist-axis');
   const left = el('span', 'hist-axis-label mono', fmtV(min, mode));
-  const midLabel = el('span', 'hist-axis-label hist-axis-mid mono', `P50 ${fmtV(hist.bins && medianOf(bins), mode)}`);
+  const midLabel = el('span', 'hist-axis-label hist-axis-mid mono', `P50 ${fmtV(medianOf(bins), mode)}`);
   const right = el('span', 'hist-axis-label mono', fmtV(max, mode));
   axis.append(left, midLabel, right);
   host.appendChild(axis);

@@ -25,3 +25,11 @@ Thumbs.db
 
 # 构建时生成的嵌入式 UI 包
 src/Resources/
+
+# 校验脚本运行期产物（可由 node --test 与 perf.mjs 复现，不入库）
+tests/verify/last-*.json
+tests/verify/last-*.txt
+tests/verify/report-data.json
+tests/verify/report-data.txt
+tests/verify/perf-result.json
+tests/verify/engine-hashes.txt

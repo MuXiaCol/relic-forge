@@ -78,7 +78,7 @@ for (const theme of themes) {
         return {
           cards,
           bodyBg,
-          titleFound: /圣遗物工坊/.test(text),
+          titleFound: /祝圣工坊/.test(text),
           overflowX,
           topbarVisible: !!topbar && topbar.getBoundingClientRect().height > 0,
           innerWidth: window.innerWidth,
@@ -86,7 +86,7 @@ for (const theme of themes) {
         };
       });
       Object.assign(result, { dom });
-      if (!dom.titleFound) result.warnings.push('页面没有找到「圣遗物工坊」标题');
+      if (!dom.titleFound) result.warnings.push('页面没有找到「祝圣工坊」标题');
       if (dom.cards < 3) result.warnings.push(`卡片数量偏少：${dom.cards}`);
       if (Math.abs(dom.overflowX) > 2) result.warnings.push(`存在横向溢出：${dom.overflowX}px`);
       if (consoleErrors.length) { result.ok = false; result.errors = consoleErrors.slice(0, 10); }

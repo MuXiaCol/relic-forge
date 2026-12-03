@@ -91,7 +91,7 @@ sealed class AppWindow : Form
         _uiRoot = UiAssets.Resolve(opt.UiDir, opt.Dev);
         AppPaths.Log($"启动：ui={_uiRoot} dark={_dark} shot={opt.ShotMode} scene={opt.Scene}");
 
-        Text = "圣遗物工坊";
+        Text = "祝圣工坊";
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.None;
         MaximizeBox = !opt.ShotMode;
@@ -473,7 +473,7 @@ sealed class AppWindow : Form
                 AppPaths.Log("WebView 进程异常：" + e.ProcessFailedKind);
                 if (!_opt.ShotMode) BeginInvoke(() =>
                 {
-                    MessageBox.Show(this, "界面进程异常退出：" + e.ProcessFailedKind, "圣遗物工坊",
+                    MessageBox.Show(this, "界面进程异常退出：" + e.ProcessFailedKind, "祝圣工坊",
                         MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 });
             };
@@ -500,7 +500,7 @@ sealed class AppWindow : Form
             AppPaths.Log("WebView2 初始化失败：" + ex);
             RevealWindow();
             if (!_opt.ShotMode)
-                MessageBox.Show(this, "WebView2 初始化失败：" + ex.Message, "圣遗物工坊",
+                MessageBox.Show(this, "WebView2 初始化失败：" + ex.Message, "祝圣工坊",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             Close();
         }
@@ -525,7 +525,7 @@ sealed class AppWindow : Form
         {
             AppPaths.Log("导航失败：" + e.WebErrorStatus);
             if (!_opt.ShotMode)
-                MessageBox.Show(this, "界面加载失败：" + e.WebErrorStatus, "圣遗物工坊",
+                MessageBox.Show(this, "界面加载失败：" + e.WebErrorStatus, "祝圣工坊",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
         }

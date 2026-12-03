@@ -1,6 +1,6 @@
 /* ==========================================================================
-   圣遗物工坊 · app.css
-   设计 token 整体复用参考 UI（D:\work\auto-hub\auto-hub-cs\ui\index.html）
+   祝圣工坊 · app.css
+   深/浅双主题卡片式界面设计系统
    ========================================================================== */
 
 :root {
@@ -2473,6 +2473,162 @@ body.dark .right-nav {
   .tier-compare-grid {
     grid-template-columns: 1fr;
   }
+  .onboarding-card {
+    padding: 18px 16px 16px;
+  }
+  .onboarding-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* 新用户 UID 引导界面 */
+.onboarding-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(244, 245, 248, 0.90);
+  backdrop-filter: blur(12px);
+  overflow-y: auto;
+  animation: riseIn 0.22s var(--ease-out);
+}
+
+body.dark .onboarding-overlay {
+  background: rgba(18, 19, 22, 0.90);
+}
+
+.onboarding-card {
+  max-width: 492px;
+  width: 100%;
+  border-radius: 20px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
+  box-shadow: var(--shadow-pop);
+  padding: 24px 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.onboarding-brand {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+}
+
+.onboarding-logo {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent-soft-fg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.onboarding-logo svg {
+  width: 22px;
+  height: 22px;
+}
+
+.onboarding-title-col {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.onboarding-title {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink-primary);
+}
+
+.onboarding-subtitle {
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+  line-height: 1.45;
+}
+
+.onboarding-steps {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--bg-well);
+  border: 1px solid var(--border-well);
+}
+
+.onboarding-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 12px;
+  color: var(--ink-secondary);
+  line-height: 1.5;
+}
+
+.onboarding-step b {
+  color: var(--ink-primary);
+  font-weight: 650;
+}
+
+.onboarding-step-num {
+  width: 19px;
+  height: 19px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-soft-fg);
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.onboarding-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.onboarding-input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  font-size: 14px;
+  padding: 0 12px;
+}
+
+.onboarding-fetch-btn {
+  height: 40px;
+  padding: 0 16px;
+  flex-shrink: 0;
+}
+
+.onboarding-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border-well);
+}
+
+.onboarding-skip-btn {
+  margin-left: auto;
+  font-size: 12px;
 }
 
 /* 减少动效偏好 */

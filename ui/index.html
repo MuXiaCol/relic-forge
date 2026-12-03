@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%230071E3' d='M6 3h12l4 6-10 12L2 9z'/%3E%3C/svg%3E" />
-<title>圣遗物工坊</title>
+<title>祝圣工坊</title>
 <link rel="stylesheet" href="css/app.css" />
 </head>
 <body>
@@ -19,8 +19,8 @@
             <path d="M2 9h20M12 21 8 9l2-6M12 21l4-12-2-6" />
           </svg>
         </span>
-        <h1 class="app-title">圣遗物工坊</h1>
-        <span class="app-version mono" id="appVersion">v1.1.1</span>
+        <h1 class="app-title">祝圣工坊</h1>
+        <span class="app-version mono" id="appVersion">v1.2.0</span>
       </div>
       <div class="meta-pills" id="metaPills">
         <span class="meta-pill off" id="pillStatus"><span class="dot"></span><span id="pillStatusText">未连接</span></span>
@@ -115,7 +115,7 @@
             <div class="input-row">
               <label class="field grow">
                 <span class="field-label">原神 UID</span>
-                <input id="uidInput" class="text-input mono" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="9 位数字，例如 618285856" />
+                <input id="uidInput" class="text-input mono" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="9~10 位数字，例如 618285856" />
               </label>
               <button type="button" class="act-btn primary" id="btnFetchUid">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
@@ -484,6 +484,64 @@
         </section>
       </main>
     </div>
+
+    <!-- ================= 新用户 UID 引导界面 ================= -->
+    <div class="onboarding-overlay" id="onboardingOverlay" hidden>
+      <div class="onboarding-card" role="dialog" aria-labelledby="onboardingTitle">
+        <div class="onboarding-brand">
+          <span class="onboarding-logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 3h12l4 6-10 12L2 9z" />
+              <path d="M2 9h20M12 21 8 9l2-6M12 21l4-12-2-6" />
+            </svg>
+          </span>
+          <div class="onboarding-title-col">
+            <h2 class="onboarding-title" id="onboardingTitle">欢迎使用祝圣工坊</h2>
+            <p class="onboarding-subtitle">输入你的原神 UID，精确计算「启圣之尘」与「祝圣之霜」最优方案</p>
+          </div>
+        </div>
+
+        <ol class="onboarding-steps">
+          <li class="onboarding-step">
+            <span class="onboarding-step-num mono">1</span>
+            <span>游戏内打开 <b>设置 → 隐私 → 角色展柜</b>，开启「显示角色详情」并放入想分析的角色</span>
+          </li>
+          <li class="onboarding-step">
+            <span class="onboarding-step-num mono">2</span>
+            <span>在下方输入 <b>9~10 位原神 UID</b> 即可一键拉取（仅读 Enka.Network 公开数据，无需账号登录）</span>
+          </li>
+        </ol>
+
+        <div class="onboarding-form">
+          <input id="onboardingUidInput" class="text-input mono onboarding-input" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="输入 9~10 位原神 UID，例如 618285856" aria-label="输入原神 UID" />
+          <button type="button" class="act-btn primary onboarding-fetch-btn" id="btnOnboardingFetch">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
+            <span>拉取我的展柜</span>
+          </button>
+        </div>
+
+        <div class="error-bar" id="onboardingError" hidden>
+          <span class="error-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12" y2="17.01" /></svg>
+          </span>
+          <span class="error-text" id="onboardingErrorText"></span>
+        </div>
+
+        <div class="hint-line" id="onboardingBrowserHint" hidden>当前为浏览器预览模式，无法直连 Enka；可直接体验内置示例或粘贴 / 导入 JSON。</div>
+
+        <div class="onboarding-actions">
+          <button type="button" class="act-btn secondary" id="btnOnboardingDemo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3" /><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" /><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" /></svg>
+            <span>先看内置示例</span>
+          </button>
+          <button type="button" class="act-btn secondary" id="btnOnboardingImport">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /><rect x="8" y="2" width="8" height="4" rx="1" /></svg>
+            <span>粘贴 / 导入 JSON</span>
+          </button>
+          <button type="button" class="link-btn onboarding-skip-btn" id="btnOnboardingSkip">稍后再说，直接进入</button>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -598,7 +656,7 @@
 
     <section class="set-section about-section">
       <h3 class="set-title">关于</h3>
-      <p>圣遗物工坊 v1.1.1 · 原神圣遗物「启圣之尘 / 祝圣之霜」最优解计算器。</p>
+      <p>祝圣工坊 v1.2.0 · 原神圣遗物「启圣之尘 / 祝圣之霜」最优解计算器。</p>
       <p class="muted small">展柜数据来自 Enka.Network 公开 API；所有概率为精确离散分布计算结果，不使用蒙特卡洛模拟。估值用于横向比较，不含套装/队伍/抗性等外部乘区，仅供决策参考。</p>
     </section>
   </div>

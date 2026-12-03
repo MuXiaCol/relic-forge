@@ -159,6 +159,16 @@ const els = {
   rankTabs: $('rankTabs'),
   btnSolveRank: $('btnSolveRank'),
   rankList: $('rankList'),
+
+  onboardingOverlay: $('onboardingOverlay'),
+  onboardingUidInput: $('onboardingUidInput'),
+  btnOnboardingFetch: $('btnOnboardingFetch'),
+  onboardingError: $('onboardingError'),
+  onboardingErrorText: $('onboardingErrorText'),
+  onboardingBrowserHint: $('onboardingBrowserHint'),
+  btnOnboardingDemo: $('btnOnboardingDemo'),
+  btnOnboardingImport: $('btnOnboardingImport'),
+  btnOnboardingSkip: $('btnOnboardingSkip'),
 };
 
 /* ============================== 状态 ============================== */
@@ -193,6 +203,7 @@ const state = {
     dataCollapsed: false,
     rightView: 'all',
     dustView: 'slot',
+    onboardingDone: false,
   },
   cache: { dust: new Map(), tierCompare: new Map() },
   recomputeToken: 0,
@@ -307,6 +318,10 @@ async function boot() {
     error: dataAttempted && state.data.status === 'error' ? (state.data.error || '初始数据加载失败') : null,
   });
 
+  if (!state.snapshot && !state.lastUid && !flags.demo && !flags.uid && !flags.scene && !flags.mock && !state.ui.onboardingDone) {
+    showOnboarding();
+  }
+
   if (flags.scene) {
     setTimeout(() => {
       applyScene(flags.scene).catch((err) => console.warn('[scene]', err));
@@ -399,6 +414,7 @@ function applyPersisted(savedInput) {
   state.rank.activeTab = saved.rankTab === 'synth' ? 'synth' : 'dust';
   state.ui.rightView = ['all', 'dust', 'synth', 'rank'].includes(saved.rightView) ? saved.rightView : 'all';
   state.ui.dustView = saved.dustView === 'avatar' ? 'avatar' : 'slot';
+  state.ui.onboardingDone = Boolean(saved.onboardingDone);
   const savedWidth = Number(saved.colLeftWidth);
   state.leftWidth = Number.isFinite(savedWidth) ? clamp(savedWidth, 320, 520) : 372;
   applyLeftWidth();
@@ -441,6 +457,7 @@ function schedulePersist() {
         rankTab: state.rank.activeTab,
         rightView: state.ui.rightView,
         dustView: state.ui.dustView,
+        onboardingDone: Boolean(state.ui.onboardingDone),
         colLeftWidth: state.leftWidth,
       };
       // 同步一份到内存，重载示例/切换快照时不会把用户刚改的流派冲掉
@@ -480,7 +497,9 @@ function applySnapshot(snapshot, { source = 'demo', showcaseCount = null, libCou
     dataCollapsed: flags.scene !== 'data',
     rightView: state.ui.rightView || 'all',
     dustView: state.ui.dustView === 'avatar' ? 'avatar' : 'slot',
+    onboardingDone: true,
   };
+  hideOnboarding({ markDone: true, persist: false });
   state.avatarProfiles = {};
 
   for (const avatar of snapshot.avatars) {
@@ -520,10 +539,10 @@ async function loadDemo({ silent = false } = {}) {
 async function fetchUid(uid, options = {}) {
   const { auto = false, silent = false } = options;
   const id = String(uid || '').trim();
-  if (!/^\d{9}$/.test(id)) {
-    state.data = { ...state.data, error: 'UID 格式不正确：请输入 9 位数字的原神 UID（例如 618285856）。', errorDismissed: false };
+  if (!/^\d{9,10}$/.test(id)) {
+    state.data = { ...state.data, error: 'UID 格式不正确：请输入 9~10 位数字的原神 UID（例如 618285856）。', errorDismissed: false };
     renderDataCard();
-    if (!auto) toast('UID 格式不正确：需要 9 位数字', 'warn');
+    if (!auto) toast('UID 格式不正确：需要 9~10 位数字', 'warn');
     return;
   }
   if (!state.adapter) return;
@@ -1423,7 +1442,7 @@ async function copySummary(kind) {
     const scope = state.ui.dustView === 'avatar'
       ? `${selectedAvatar()?.name || '当前角色'} · 全身 5 件`
       : fmtSlot(state.activeSlot);
-    lines.push(`### 圣遗物工坊 · 启圣之尘寻优（${scope} · ${tierLabel} · UID ${uid}）`);
+    lines.push(`### 祝圣工坊 · 启圣之尘寻优（${scope} · ${tierLabel} · UID ${uid}）`);
     for (const row of rows) {
       const combos = Array.isArray(row.analysis?.combos) ? row.analysis.combos : [row.analysis];
       const active = combos[state.ui.dustCombo[`${row.avatar.avatarId}:${row.piece.slot}`] ?? row.analysis?.bestIndex ?? 0] || row.analysis;
@@ -1435,7 +1454,7 @@ async function copySummary(kind) {
     const results = entry?.results || [];
     if (!results.length) { toast('暂无可复制的祝圣之霜结果', 'warn'); return; }
     const avatar = selectedAvatar();
-    lines.push(`### 圣遗物工坊 · 祝圣之霜寻优（${avatar?.name || ''} · ${fmtSlot(state.activeSynthSlot)} · UID ${uid}）`);
+    lines.push(`### 祝圣工坊 · 祝圣之霜寻优（${avatar?.name || ''} · ${fmtSlot(state.activeSynthSlot)} · UID ${uid}）`);
     for (const item of results.slice(0, 6)) {
       const a = item.analysis;
       const targets = (item.targetLabels || a?.targetLabels || []).join(' + ');
@@ -1445,7 +1464,7 @@ async function copySummary(kind) {
     const tab = state.rank.activeTab === 'synth' ? 'synth' : 'dust';
     const items = state.rank.data?.[tab] || [];
     if (!items.length) { toast('暂无可复制的全展柜榜单', 'warn'); return; }
-    lines.push(`### 圣遗物工坊 · 全展柜${tab === 'dust' ? '启圣之尘' : '祝圣之霜'}榜单（UID ${uid}）`);
+    lines.push(`### 祝圣工坊 · 全展柜${tab === 'dust' ? '启圣之尘' : '祝圣之霜'}榜单（UID ${uid}）`);
     items.slice(0, 10).forEach((item, idx) => {
       const a = item.analysis;
       lines.push(`${idx + 1}. **${item.avatarName} · ${item.slotLabel || fmtSlot(item.slot)}**（${item.mainLabel || ''} · ${item.subtitle || ''}）：胜率 ${fmtWin(a?.win?.pWin)} | 期望 ${fmtDeltaValue(a?.delta?.ePositive, a?.mode)} | 省树脂 ${fmtNum(a?.resin?.savedPerCost, 0)}/成本`);
@@ -1522,6 +1541,55 @@ function applyScene(rawName) {
   return promise;
 }
 
+function showOnboarding() {
+  if (!els.onboardingOverlay) return;
+  if (els.onboardingError) els.onboardingError.hidden = true;
+  if (els.onboardingBrowserHint) els.onboardingBrowserHint.hidden = bridge.isWebView;
+  if (els.onboardingUidInput && state.lastUid && !els.onboardingUidInput.value) {
+    els.onboardingUidInput.value = state.lastUid;
+  }
+  els.onboardingOverlay.hidden = false;
+  setTimeout(() => {
+    try { els.onboardingUidInput?.focus({ preventScroll: true }); } catch { /* ignore */ }
+  }, 40);
+}
+
+function hideOnboarding({ markDone = true, persist = true } = {}) {
+  if (markDone) state.ui.onboardingDone = true;
+  if (els.onboardingOverlay) els.onboardingOverlay.hidden = true;
+  if (markDone && persist) schedulePersist();
+}
+
+async function handleOnboardingFetch() {
+  const uid = String(els.onboardingUidInput?.value || '').trim();
+  if (!/^\d{9,10}$/.test(uid)) {
+    if (els.onboardingError && els.onboardingErrorText) {
+      els.onboardingErrorText.textContent = 'UID 格式不正确：请输入 9~10 位纯数字原神 UID（例如 618285856）。';
+      els.onboardingError.hidden = false;
+    }
+    try { els.onboardingUidInput?.focus({ preventScroll: true }); } catch { /* ignore */ }
+    return;
+  }
+  if (!bridge.isWebView) {
+    if (els.onboardingError && els.onboardingErrorText) {
+      els.onboardingErrorText.textContent = '浏览器预览模式受 CORS 限制无法直连 Enka.Network，请点击下方「先看内置示例」或「粘贴 / 导入 JSON」。';
+      els.onboardingError.hidden = false;
+    }
+    return;
+  }
+  if (els.onboardingError) els.onboardingError.hidden = true;
+  setBusy(els.btnOnboardingFetch, true, '拉取中…');
+  try {
+    await fetchUid(uid);
+    if (!state.snapshot && state.data.status === 'error' && els.onboardingError && els.onboardingErrorText) {
+      els.onboardingErrorText.textContent = state.data.error || '拉取展柜失败，请确认游戏内展柜已公开';
+      els.onboardingError.hidden = false;
+    }
+  } finally {
+    setBusy(els.btnOnboardingFetch, false);
+  }
+}
+
 async function doApplyScene(rawName) {
   const name = String(rawName || '').trim();
   if (!name) return;
@@ -1531,6 +1599,13 @@ async function doApplyScene(rawName) {
   const base = name.split(':')[0];
   state.ui.rightView = 'all';
   if (base === 'data') state.ui.dataCollapsed = false;
+  if (base === 'onboarding') {
+    resetToEmpty();
+    showOnboarding();
+    await nextFrame();
+    return;
+  }
+  hideOnboarding({ markDone: false, persist: false });
   try {
     if (base !== 'empty') await ensureDemoLoaded();
     // 先把启圣之尘卡片分析稳定下来（它会改变右侧卡片高度，影响后面的滚动定位）
@@ -1658,6 +1733,25 @@ function bindStaticEvents() {
   els.btnCopyDust?.addEventListener('click', () => copySummary('dust'));
   els.btnCopySynth?.addEventListener('click', () => copySummary('synth'));
   els.btnCopyRank?.addEventListener('click', () => copySummary('rank'));
+
+  // 新用户 UID 引导页
+  els.btnOnboardingFetch?.addEventListener('click', () => handleOnboardingFetch());
+  els.onboardingUidInput?.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      handleOnboardingFetch();
+    }
+  });
+  els.btnOnboardingDemo?.addEventListener('click', () => {
+    loadDemo().catch(() => {});
+  });
+  els.btnOnboardingImport?.addEventListener('click', () => {
+    hideOnboarding({ markDone: true });
+    openImportModal();
+  });
+  els.btnOnboardingSkip?.addEventListener('click', () => {
+    hideOnboarding({ markDone: true });
+  });
 
   // 01 数据接入
   els.btnFetchUid?.addEventListener('click', () => fetchUid(els.uidInput?.value));

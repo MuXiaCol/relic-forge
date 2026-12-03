@@ -30,7 +30,7 @@ static class Program
                 case "--help":
                 case "-h":
                     MessageBox.Show(
-                        "圣遗物工坊 relic-forge\n\n" +
+                        "祝圣工坊 relic-forge\n\n" +
                         "  relic-forge.exe                        正常启动\n" +
                         "  relic-forge.exe --demo                启动并加载内置示例\n" +
                         "  relic-forge.exe --dark                以深色主题启动\n" +
@@ -38,7 +38,7 @@ static class Program
                         "  relic-forge.exe --screenshot <png>    渲染后截图并退出（QA 用）\n" +
                         "  relic-forge.exe --scene <名称>        截图场景：data/dust/synth/rank/settings\n\n" +
                         "环境变量：RELICFORGE_DEVTOOLS=1 打开开发者工具；RELICFORGE_UI_DIR 指定 UI 目录",
-                        "圣遗物工坊", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        "祝圣工坊", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return 0;
                 default:
                     if (args[i].StartsWith("-")) { Console.Error.WriteLine("未知参数：" + args[i]); return 2; }
@@ -53,7 +53,7 @@ static class Program
         }
         catch (Exception ex)
         {
-            MessageBox.Show("启动失败：" + ex.Message, "圣遗物工坊", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show("启动失败：" + ex.Message, "祝圣工坊", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
         }
     }

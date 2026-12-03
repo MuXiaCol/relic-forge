@@ -1,7 +1,7 @@
 # 静态数据说明（data-notes）
 
 本文档说明 `ui/data/*.json` 的来源、生成方式、手工维护部分与已知限制。契约见
-`docs/contracts.md` §4（静态数据契约），规范原文见 `C:\Users\www22\Downloads\v2.md`。
+`docs/contracts.md` §4（静态数据契约）。
 
 当前快照：**2026-12-03**，gameVersionHint **6.x**，数据源 `EnkaNetwork/API-docs` `store/gi` @ master。
 
@@ -46,8 +46,7 @@
   名字、元素、武器类型全部命中 `locs zh-cn`。
 
 `demo.json` 来自 [Enka.Network UID API](https://enka.network/api/uid/618285856/) 的真实响应
-（公开示例 UID，昵称 Algoinde，region NA），2026-12-03 抓取；本地暂存文件为
-`D:\work\temp\enka-sample.json`，本次提交即其原样拷贝。抓取时按 Enka 要求带自定义
+（公开示例 UID，昵称 Algoinde，region NA），2026-12-03 抓取，本文件即其原样拷贝。抓取时按 Enka 要求带自定义
 `User-Agent`：`relic-forge/1.0 (+https://github.com/EnkaNetwork/API-docs)`。
 
 ## 3. 重建步骤（离线可重复）

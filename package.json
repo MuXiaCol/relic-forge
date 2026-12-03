@@ -2,8 +2,8 @@
   "name": "relic-forge",
   "private": true,
   "type": "module",
-  "version": "1.1.1",
-  "description": "原神圣遗物「启圣之尘」与「祝圣之霜」最优解计算器",
+  "version": "1.2.0",
+  "description": "祝圣工坊 — 原神圣遗物「启圣之尘」与「祝圣之霜」最优解计算器",
   "scripts": {
     "test": "node --test \"tests/engine/**/*.test.mjs\" \"tests/data/**/*.test.mjs\" \"tests/ui/**/*.test.mjs\"",
     "test:verify": "node --test \"tests/verify/**/*.test.mjs\"",

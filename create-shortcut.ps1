@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    创建 / 删除桌面快捷方式「圣遗物工坊」。
+    创建 / 删除桌面快捷方式「祝圣工坊」。
 
 .DESCRIPTION
     快捷方式指向构建产物 publish\relic-forge.exe（单文件，UI/数据已内嵌）。
@@ -25,7 +25,7 @@ $Root     = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyIn
 $Publish  = Join-Path $Root 'publish'
 $ExePath  = Join-Path $Publish 'relic-forge.exe'
 $Desktop  = [Environment]::GetFolderPath('Desktop')
-$LnkName  = '圣遗物工坊.lnk'
+$LnkName  = '祝圣工坊.lnk'
 $LnkPath  = Join-Path $Desktop $LnkName
 
 function Remove-ToRecycleBin {
@@ -59,7 +59,7 @@ $sc.TargetPath       = $ExePath
 $sc.Arguments        = ''
 $sc.WorkingDirectory = $Publish
 $sc.IconLocation     = "$ExePath,0"
-$sc.Description      = '原神圣遗物：启圣之尘 / 祝圣之霜 最优解计算器'
+$sc.Description      = '祝圣工坊 — 原神圣遗物：启圣之尘 / 祝圣之霜 最优解计算器'
 $sc.WindowStyle      = 1
 $sc.Save()
 

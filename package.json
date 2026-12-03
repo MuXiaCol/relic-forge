@@ -5,7 +5,7 @@
   "version": "1.1.1",
   "description": "原神圣遗物「启圣之尘」与「祝圣之霜」最优解计算器",
   "scripts": {
-    "test": "node --test \"tests/engine/**/*.test.mjs\" \"tests/data/**/*.test.mjs\"",
+    "test": "node --test \"tests/engine/**/*.test.mjs\" \"tests/data/**/*.test.mjs\" \"tests/ui/**/*.test.mjs\"",
     "test:verify": "node --test \"tests/verify/**/*.test.mjs\"",
     "smoke:engine": "node tools/engine-smoke.mjs",
     "data:build": "python tools/build-data.py",

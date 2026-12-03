@@ -72,7 +72,11 @@ UI 里 `const post = (msg) => window.chrome.webview.postMessage(msg)`。
 | `saveState` | `{data}` | 把 UI 状态（profiles/settings）写入 `%APPDATA%\relic-forge\state.json`（C# 做防抖） |
 | `clearCache` | `{}` | 清 Enka 磁盘缓存 |
 | `setTheme` | `{dark}` | 记住主题（写 `%APPDATA%\relic-forge\window.json`） |
-| `drag` | `{}` | 顶栏拖动（C#: ReleaseCapture + WM_NCLBUTTONDOWN HTCAPTION） |
+| `drag` | `{}` | 顶栏鼠标拖动（C#: ReleaseCapture + WM_NCLBUTTONDOWN HTCAPTION） |
+| `windowOpStart` | `{mode:'move'\|'resize', edge?}` | 开始触屏/笔窗口拖动或八方向边缘缩放（`edge`: `n\|s\|e\|w\|nw\|ne\|sw\|se`） |
+| `windowOpMove` | `{dx, dy}` | 推送相对起点的 CSS/DIP 偏移量，C# 按比例换算并 `SetWindowPos` 更新 |
+| `windowOpRebase` | `{}` | 跨屏 DPI 变化时重定拖动/缩放基准矩形 |
+| `windowOpEnd` | `{}` | 结束当前窗口拖动/缩放并同步 base DIP 尺寸与 `window.json` |
 | `minimize` / `close` | `{}` | 窗口控制 |
 | `openUrl` | `{url}` | 用系统浏览器打开外链（只允许 https://） |
 | `log` | `{text, level}` | 写 C# 调试日志（见 `%APPDATA%\relic-forge\app.log`） |

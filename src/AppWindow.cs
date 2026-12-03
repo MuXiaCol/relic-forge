@@ -18,10 +18,19 @@ sealed class AppWindow : Form
     const int HTLEFT = 10, HTRIGHT = 11, HTTOP = 12, HTTOPLEFT = 13, HTTOPRIGHT = 14;
     const int HTBOTTOM = 15, HTBOTTOMLEFT = 16, HTBOTTOMRIGHT = 17;
     const int RESIZE_BORDER = 7;
+    const uint SWP_NOSIZE = 0x0001;
+    const uint SWP_NOZORDER = 0x0004;
+    const uint SWP_NOACTIVATE = 0x0010;
+    const int MIN_BASE_W = 520;
+    const int MIN_BASE_H = 480;
+    const int MAX_BASE_W = 3000;
+    const int MAX_BASE_H = 2000;
 
     [DllImport("user32.dll")] static extern bool ReleaseCapture();
     [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
     [DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr hWnd);
+    [DllImport("user32.dll", SetLastError = true)]
+    static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
 
     readonly AppOptions _opt;
@@ -40,6 +49,11 @@ sealed class AppWindow : Form
     bool _readyFromUi;
     bool _closingForShot;
     bool _applyingScale;
+    bool _windowOpActive;
+    string _windowOpMode = "";
+    string _windowOpEdge = "";
+    Rectangle _windowOpStartBounds;
+    double _windowOpStartScale = 1.0;
     int _baseW = 1180;
     int _baseH = 840;
     double _scale = 1.0;
@@ -71,8 +85,8 @@ sealed class AppWindow : Form
         }
         else
         {
-            _baseW = Math.Clamp(_prefs.W, 1024, 3000);
-            _baseH = Math.Clamp(_prefs.H, 700, 2000);
+            _baseW = Math.Clamp(_prefs.W, MIN_BASE_W, MAX_BASE_W);
+            _baseH = Math.Clamp(_prefs.H, MIN_BASE_H, MAX_BASE_H);
         }
 
         _web = new WebView2
@@ -89,6 +103,7 @@ sealed class AppWindow : Form
 
         Load += (_, _) => InitWebViewAsync();
         ResizeEnd += (_, _) => SyncBaseSizeFromClient();
+        Deactivate += (_, _) => EndWindowOp();
         FormClosing += OnFormClosing;
         FormClosed += (_, _) => AppPaths.Log("窗口已关闭");
     }
@@ -144,10 +159,11 @@ sealed class AppWindow : Form
             MinimumSize = _opt.ShotMode
                 ? new Size(320, 240)
                 : new Size(
-                    (int)Math.Round(1024 * _scale),
-                    (int)Math.Round(680 * _scale));
+                    (int)Math.Round(MIN_BASE_W * _scale),
+                    (int)Math.Round(MIN_BASE_H * _scale));
             // 上次关窗的位置可能已经越界（换过分辨率/缩放/拔插显示器），落位后拉回工作区
-            ClampIntoWorkingArea();
+            if (!(_windowOpActive && _windowOpMode == "move"))
+                ClampIntoWorkingArea();
         }
         finally { _applyingScale = false; }
 
@@ -168,8 +184,8 @@ sealed class AppWindow : Form
     {
         if (_applyingScale || _opt.ShotMode || WindowState != FormWindowState.Normal) return;
         if (_scale <= 0) return;
-        _baseW = Math.Clamp((int)Math.Round(ClientSize.Width / _scale), 1024, 3000);
-        _baseH = Math.Clamp((int)Math.Round(ClientSize.Height / _scale), 680, 2000);
+        _baseW = Math.Clamp((int)Math.Round(ClientSize.Width / _scale), MIN_BASE_W, MAX_BASE_W);
+        _baseH = Math.Clamp((int)Math.Round(ClientSize.Height / _scale), MIN_BASE_H, MAX_BASE_H);
     }
 
     /// 诊断：延迟到 UI 线程再取一次视口（仅 RELICFORGE_DIAG=1）
@@ -262,14 +278,25 @@ sealed class AppWindow : Form
             int newDpi = (int)((long)m.WParam & 0xFFFF);
             base.WndProc(ref m);
             ApplyScale(newDpi);
+            if (_windowOpActive)
+            {
+                _windowOpStartBounds = Bounds;
+                _windowOpStartScale = _scale > 0 ? _scale : 1.0;
+            }
             try
             {
                 BeginInvoke(() =>
                 {
                     if (IsDisposed) return;
                     ApplyScale(newDpi);
-                    ClampIntoWorkingArea();
+                    if (!(_windowOpActive && _windowOpMode == "move"))
+                        ClampIntoWorkingArea();
                     SyncWebViewBounds();
+                    if (_windowOpActive)
+                    {
+                        _windowOpStartBounds = Bounds;
+                        _windowOpStartScale = _scale > 0 ? _scale : 1.0;
+                    }
                 });
             }
             catch { }
@@ -666,6 +693,35 @@ sealed class AppWindow : Form
                     SendMessage(Handle, WM_NCLBUTTONDOWN, (IntPtr)HTCAPTION, IntPtr.Zero);
                     break;
 
+                case "windowOpStart":
+                {
+                    string mode = root.TryGetProperty("mode", out var mv) && mv.ValueKind == JsonValueKind.String
+                        ? mv.GetString() ?? "" : "";
+                    string edge = root.TryGetProperty("edge", out var ev) && ev.ValueKind == JsonValueKind.String
+                        ? ev.GetString() ?? "" : "";
+                    StartWindowOp(mode, edge);
+                    break;
+                }
+
+                case "windowOpRebase":
+                    RebaseWindowOp();
+                    break;
+
+                case "windowOpMove":
+                    if (root.TryGetProperty("dx", out var dxv) && dxv.ValueKind == JsonValueKind.Number &&
+                        root.TryGetProperty("dy", out var dyv) && dyv.ValueKind == JsonValueKind.Number)
+                    {
+                        double dx = dxv.GetDouble();
+                        double dy = dyv.GetDouble();
+                        if (double.IsFinite(dx) && double.IsFinite(dy))
+                            MoveWindowOp(dx, dy);
+                    }
+                    break;
+
+                case "windowOpEnd":
+                    EndWindowOp();
+                    break;
+
                 case "minimize":
                     WindowState = FormWindowState.Minimized;
                     break;
@@ -714,6 +770,117 @@ sealed class AppWindow : Form
         {
             doc?.Dispose();
         }
+    }
+
+    static bool IsValidResizeEdge(string edge) => edge is "n" or "s" or "e" or "w" or "nw" or "ne" or "sw" or "se";
+
+    void StartWindowOp(string mode, string edge)
+    {
+        if (_opt.ShotMode || WindowState != FormWindowState.Normal) return;
+        if (mode != "move" && mode != "resize") return;
+        if (mode == "resize" && !IsValidResizeEdge(edge)) return;
+
+        _windowOpActive = true;
+        _windowOpMode = mode;
+        _windowOpEdge = mode == "resize" ? edge : "";
+        _windowOpStartBounds = Bounds;
+        _windowOpStartScale = _scale > 0 ? _scale : 1.0;
+    }
+
+    void RebaseWindowOp()
+    {
+        if (!_windowOpActive || _opt.ShotMode || WindowState != FormWindowState.Normal) return;
+        _windowOpStartBounds = Bounds;
+        _windowOpStartScale = _scale > 0 ? _scale : 1.0;
+    }
+
+    void MoveWindowOp(double dx, double dy)
+    {
+        if (!_windowOpActive || _opt.ShotMode || WindowState != FormWindowState.Normal) return;
+        double s = _windowOpStartScale > 0 ? _windowOpStartScale : 1.0;
+        int dxPx = (int)Math.Round(dx * s);
+        int dyPx = (int)Math.Round(dy * s);
+        var vs = SystemInformation.VirtualScreen;
+
+        if (_windowOpMode == "move")
+        {
+            int nx = _windowOpStartBounds.X + dxPx;
+            int ny = _windowOpStartBounds.Y + dyPx;
+            if (vs.Width > 0 && vs.Height > 0)
+            {
+                int minVisibleX = Math.Min(120, Math.Max(48, Width / 3));
+                nx = Math.Clamp(nx, vs.Left - Width + minVisibleX, vs.Right - minVisibleX);
+                ny = Math.Clamp(ny, vs.Top, Math.Max(vs.Top, vs.Bottom - 48));
+            }
+            SetWindowPos(Handle, IntPtr.Zero, nx, ny, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+            return;
+        }
+
+        if (_windowOpMode == "resize")
+        {
+            double curScale = _scale > 0 ? _scale : 1.0;
+            int minW = Math.Max(MinimumSize.Width, (int)Math.Round(MIN_BASE_W * curScale));
+            int minH = Math.Max(MinimumSize.Height, (int)Math.Round(MIN_BASE_H * curScale));
+            int maxW = Math.Max(minW, (int)Math.Round(MAX_BASE_W * curScale));
+            int maxH = Math.Max(minH, (int)Math.Round(MAX_BASE_H * curScale));
+            var r = ComputeResizedBounds(_windowOpStartBounds, _windowOpEdge, dxPx, dyPx, minW, maxW, minH, maxH, vs);
+            SetWindowPos(Handle, IntPtr.Zero, r.X, r.Y, r.Width, r.Height, SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+    }
+
+    void EndWindowOp()
+    {
+        if (!_windowOpActive) return;
+        bool wasResize = _windowOpMode == "resize";
+        _windowOpActive = false;
+        _windowOpMode = "";
+        _windowOpEdge = "";
+        if (wasResize)
+        {
+            SyncBaseSizeFromClient();
+            SyncWebViewBounds();
+        }
+        SaveWindowPrefs();
+    }
+
+    static Rectangle ComputeResizedBounds(
+        Rectangle start, string edge, int dxPx, int dyPx,
+        int minW, int maxW, int minH, int maxH, Rectangle virtualScreen)
+    {
+        int left = start.Left;
+        int top = start.Top;
+        int right = start.Right;
+        int bottom = start.Bottom;
+
+        if (edge.Contains('w'))
+        {
+            int newW = Math.Clamp(start.Width - dxPx, minW, maxW);
+            left = right - newW;
+        }
+        else if (edge.Contains('e'))
+        {
+            int newW = Math.Clamp(start.Width + dxPx, minW, maxW);
+            right = left + newW;
+        }
+
+        if (edge.Contains('n'))
+        {
+            int newH = Math.Clamp(start.Height - dyPx, minH, maxH);
+            top = bottom - newH;
+            if (virtualScreen.Height > 0 && top < virtualScreen.Top)
+            {
+                top = virtualScreen.Top;
+                newH = Math.Clamp(bottom - top, minH, maxH);
+                top = bottom - newH;
+            }
+        }
+        else if (edge.Contains('s'))
+        {
+            int newH = Math.Clamp(start.Height + dyPx, minH, maxH);
+            bottom = top + newH;
+        }
+
+        return Rectangle.FromLTRB(left, top, right, bottom);
     }
 
     async Task HandleEnkaFetch(string uid, bool force)

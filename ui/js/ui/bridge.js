@@ -214,6 +214,22 @@ export function createBridge() {
     if (webview) rawPost({ cmd: 'drag' });
   }
 
+  function windowOpStart(mode, edge) {
+    if (webview) rawPost({ cmd: 'windowOpStart', mode, ...(edge ? { edge } : {}) });
+  }
+
+  function windowOpMove(dx, dy) {
+    if (webview) rawPost({ cmd: 'windowOpMove', dx, dy });
+  }
+
+  function windowOpRebase() {
+    if (webview) rawPost({ cmd: 'windowOpRebase' });
+  }
+
+  function windowOpEnd() {
+    if (webview) rawPost({ cmd: 'windowOpEnd' });
+  }
+
   function minimize() {
     if (webview) rawPost({ cmd: 'minimize' });
   }
@@ -258,6 +274,10 @@ export function createBridge() {
     loadThemeLocal,
     clearCache,
     drag,
+    windowOpStart,
+    windowOpMove,
+    windowOpRebase,
+    windowOpEnd,
     minimize,
     close,
     log,

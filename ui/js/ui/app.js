@@ -21,6 +21,7 @@ import {
 import {
   mergeEnkaWithLib, charLibStats, clearCharLib, loadCharLib,
 } from './char-lib.js';
+import { initWindowFrame } from './window-frame.js';
 
 /* ============================== URL 参数 / 常量 ============================== */
 
@@ -1403,12 +1404,8 @@ function bindStaticEvents() {
   els.btnOpenHelp2?.addEventListener('click', openHelpModal);
   els.btnAdvancedSettings?.addEventListener('click', openSettingsModal);
 
-  // 拖拽区（顶栏空白处）
-  els.topbar?.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0) return;
-    if (event.target.closest('button, input, select, textarea, a, [role="button"], [role="switch"]')) return;
-    bridge.drag();
-  });
+  // 顶栏拖动（鼠标 + 触屏/笔）与窗口八方向边缘缩放
+  initWindowFrame({ bridge, topbar: els.topbar });
 
   // 01 数据接入
   els.btnFetchUid?.addEventListener('click', () => fetchUid(els.uidInput?.value));

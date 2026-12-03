@@ -2156,6 +2156,9 @@ body.scene-shot .col-right { padding-bottom: 60vh; }
   .hist-frame { height: 64px; }
   .result-metrics, .rank-metrics { gap: 6px; }
   .rank-plan { max-width: 100%; }
+  .win-resize-n { left: 10px; right: 10px; height: 7px; }
+  .win-resize-w, .win-resize-e { width: 8px; top: 8px; }
+  .win-resize-nw, .win-resize-ne { width: 10px; height: 8px; }
 }
 
 @media (max-width: 600px) {
@@ -2172,6 +2175,58 @@ body.scene-shot .col-right { padding-bottom: 60vh; }
 @media (max-width: 470px) {
   #pillTtl, #pillUid { display: none; }
   .action-grid { grid-template-columns: 1fr; }
+}
+
+/* 无边框窗口八方向边缘缩放手柄（仅 WebView 桌面壳挂载，严格位于外留白区） */
+.win-resize-handle {
+  position: fixed;
+  z-index: 1200;
+  background: transparent;
+  touch-action: none;
+  user-select: none;
+}
+.win-resize-n { top: 0; left: 14px; right: 14px; height: 8px; cursor: ns-resize; }
+.win-resize-s { bottom: 0; left: 16px; right: 16px; height: 10px; cursor: ns-resize; }
+.win-resize-w { left: 0; top: 10px; bottom: 16px; width: 10px; cursor: ew-resize; }
+.win-resize-e { right: 0; top: 10px; bottom: 16px; width: 10px; cursor: ew-resize; }
+.win-resize-nw { top: 0; left: 0; width: 14px; height: 10px; cursor: nwse-resize; }
+.win-resize-ne { top: 0; right: 0; width: 14px; height: 10px; cursor: nesw-resize; }
+.win-resize-sw { bottom: 0; left: 0; width: 16px; height: 16px; cursor: nesw-resize; }
+.win-resize-se { bottom: 0; right: 0; width: 16px; height: 16px; cursor: nwse-resize; }
+
+body.win-dragging,
+body.win-dragging *,
+body.win-resizing,
+body.win-resizing * {
+  user-select: none !important;
+}
+
+body.win-resizing[data-resize-edge="n"],
+body.win-resizing[data-resize-edge="n"] *,
+body.win-resizing[data-resize-edge="s"],
+body.win-resizing[data-resize-edge="s"] * {
+  cursor: ns-resize !important;
+}
+
+body.win-resizing[data-resize-edge="e"],
+body.win-resizing[data-resize-edge="e"] *,
+body.win-resizing[data-resize-edge="w"],
+body.win-resizing[data-resize-edge="w"] * {
+  cursor: ew-resize !important;
+}
+
+body.win-resizing[data-resize-edge="nw"],
+body.win-resizing[data-resize-edge="nw"] *,
+body.win-resizing[data-resize-edge="se"],
+body.win-resizing[data-resize-edge="se"] * {
+  cursor: nwse-resize !important;
+}
+
+body.win-resizing[data-resize-edge="ne"],
+body.win-resizing[data-resize-edge="ne"] *,
+body.win-resizing[data-resize-edge="sw"],
+body.win-resizing[data-resize-edge="sw"] * {
+  cursor: nesw-resize !important;
 }
 
 /* 减少动效偏好 */

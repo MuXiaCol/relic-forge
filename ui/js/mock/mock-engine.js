@@ -542,34 +542,29 @@ function crossCharacterReport(ctxList, options = {}) {
       }
       const combos = listSynthCombos(ctx, slot);
       if (combos.length) {
-        let bestCombo = null;
-        let bestAnalysis = null;
-        // 只取权重最高的主词条 + 全组合里评分最优（mock 里直接比较）
-        for (const combo of combos) {
-          let analysis;
+        // mock 榜单只取「第一个有效主词条 + 权重最高的两条副词条」估算，保证演示时足够快
+        const mainKey = combos[0].mainKey;
+        const weights = ctx.profile.weights || {};
+        const targets = SUBSTAT_KEYS
+          .filter((key) => !isSameStat(mainKey, key) && (weights[key] || 0) > 0)
+          .sort((a, b) => (weights[b] || 0) - (weights[a] || 0))
+          .slice(0, 2);
+        if (targets.length === 2) {
           try {
-            analysis = analyzeSynthCombo(ctx, slot, combo.mainKey, combo.targets);
-          } catch {
-            continue;
-          }
-          if (!bestAnalysis || analysis.scorePerCost > bestAnalysis.scorePerCost) {
-            bestAnalysis = analysis;
-            bestCombo = combo;
-          }
-        }
-        if (bestCombo && bestAnalysis) {
-          synth.push({
-            uid: ctx.snapshot?.uid || '',
-            avatarId: avatar.avatarId,
-            avatarName: avatar.name,
-            slot,
-            slotLabel: C.SLOT_DEFS[slot].label,
-            source: 'synth',
-            mainLabel: bestCombo.mainLabel || mainLabelOf(bestCombo.mainKey),
-            subtitle: (bestCombo.targets || []).map((k) => SUBSTAT_BY_KEY[k]?.label || k).join(' + '),
-            mode: ctx.profile.mode,
-            analysis: bestAnalysis,
-          });
+            const analysis = analyzeSynthCombo(ctx, slot, mainKey, targets);
+            synth.push({
+              uid: ctx.snapshot?.uid || '',
+              avatarId: avatar.avatarId,
+              avatarName: avatar.name,
+              slot,
+              slotLabel: C.SLOT_DEFS[slot].label,
+              source: 'synth',
+              mainLabel: mainLabelOf(mainKey),
+              subtitle: targets.map((k) => SUBSTAT_BY_KEY[k]?.label || k).join(' + '),
+              mode: ctx.profile.mode,
+              analysis,
+            });
+          } catch { /* 跳过非法组合 */ }
         }
       }
     }

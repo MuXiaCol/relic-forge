@@ -1,0 +1,3128 @@
+{
+  "version": 1,
+  "characters": {
+    "10000002": {
+      "name": "神里绫华",
+      "profiles": [
+        {
+          "name": "永冻主C",
+          "archetype": "atkDamage",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 1,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0.1,
+            "er": 0.3,
+            "cr": 1,
+            "cd": 1
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "atkPct"
+            ],
+            "goblet": [
+              "cryoDmg",
+              "atkPct"
+            ],
+            "circlet": [
+              "cr",
+              "cd"
+            ]
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0.15,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 1.0,
+          "thresholds": [],
+          "notes": "双冰共鸣（对冻结/冰附着敌人）默认按 +15% 暴击率计入；充能线按 120% 粗设，双冰/西风队可下调"
+        }
+      ]
+    },
+    "10000046": {
+      "name": "胡桃",
+      "profiles": [
+        {
+          "name": "蒸发主C",
+          "archetype": "hpDamage",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 1,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0.3,
+            "er": 0.1,
+            "cr": 1,
+            "cd": 1
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "hpPct",
+              "em"
+            ],
+            "goblet": [
+              "pyroDmg",
+              "hpPct"
+            ],
+            "circlet": [
+              "cr",
+              "cd"
+            ]
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 0,
+          "thresholds": [
+            {
+              "stat": "hp",
+              "T": 45000,
+              "wPre": 1,
+              "wPost": 0.5
+            }
+          ],
+          "notes": "生命转攻击；45000 生命软上限按常见武器白值估算，实际随武器/命座变化，可调"
+        }
+      ]
+    },
+    "10000037": {
+      "name": "甘雨",
+      "profiles": [
+        {
+          "name": "融化主C",
+          "archetype": "atkDamage",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 1,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0.4,
+            "er": 0.1,
+            "cr": 1,
+            "cd": 1
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "atkPct",
+              "em"
+            ],
+            "goblet": [
+              "cryoDmg",
+              "atkPct"
+            ],
+            "circlet": [
+              "cr",
+              "cd"
+            ]
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 0,
+          "thresholds": [],
+          "notes": "融化流；永冻队可把精通权重降为 0，并改用暴击率/暴击伤害优先"
+        }
+      ]
+    },
+    "10000052": {
+      "name": "雷电将军",
+      "profiles": [
+        {
+          "name": "主C",
+          "archetype": "atkDamage",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 1,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0.1,
+            "er": 0.6,
+            "cr": 1,
+            "cd": 1
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "atkPct",
+              "er"
+            ],
+            "goblet": [
+              "electroDmg",
+              "atkPct"
+            ],
+            "circlet": [
+              "cr",
+              "cd"
+            ]
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 1.2,
+          "thresholds": [],
+          "notes": "充能效率同时转化为伤害，实战常堆到 200%+；这里按 120% 下限粗设"
+        },
+        {
+          "name": "充能辅助",
+          "archetype": "support",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0.5,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0,
+            "er": 1,
+            "cr": 0.2,
+            "cd": 0.2
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "er",
+              "atkPct"
+            ],
+            "goblet": [
+              "electroDmg",
+              "atkPct"
+            ],
+            "circlet": [
+              "cr",
+              "cd"
+            ]
+          },
+          "supportWeights": {
+            "hp": 0,
+            "atk": 0.6,
+            "def": 0,
+            "em": 0,
+            "er": 1,
+            "cr": 0,
+            "cd": 0,
+            "heal": 0,
+            "dmg": 0.3
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 1.2,
+          "thresholds": [],
+          "notes": "全队充能拐，优先充能效率与攻击"
+        }
+      ]
+    },
+    "10000073": {
+      "name": "纳西妲",
+      "profiles": [
+        {
+          "name": "精通副C",
+          "archetype": "emHybrid",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0.2,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 1,
+            "er": 0.2,
+            "cr": 0.6,
+            "cd": 0.6
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "em"
+            ],
+            "goblet": [
+              "dendroDmg",
+              "em"
+            ],
+            "circlet": [
+              "cr",
+              "cd",
+              "em"
+            ]
+          },
+          "scalingStat": "em",
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 0,
+          "thresholds": [],
+          "notes": "精通转暴击/增伤，主堆元素精通"
+        },
+        {
+          "name": "辅助",
+          "archetype": "support",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 1,
+            "er": 0.5,
+            "cr": 0,
+            "cd": 0
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "em"
+            ],
+            "goblet": [
+              "em"
+            ],
+            "circlet": [
+              "em"
+            ]
+          },
+          "supportWeights": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "em": 1,
+            "er": 0.4,
+            "cr": 0,
+            "cd": 0,
+            "heal": 0,
+            "dmg": 0.2
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 0,
+          "thresholds": [],
+          "notes": "草系精通拐，精通即功能属性"
+        }
+      ]
+    },
+    "10000030": {
+      "name": "钟离",
+      "profiles": [
+        {
+          "name": "盾辅",
+          "archetype": "support",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 1,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0,
+            "er": 0.2,
+            "cr": 0,
+            "cd": 0
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "hpPct"
+            ],
+            "goblet": [
+              "hpPct"
+            ],
+            "circlet": [
+              "hpPct"
+            ]
+          },
+          "supportWeights": {
+            "hp": 1,
+            "atk": 0,
+            "def": 0,
+            "em": 0,
+            "er": 0.3,
+            "cr": 0,
+            "cd": 0,
+            "heal": 0,
+            "dmg": 0.2
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 0,
+          "thresholds": [],
+          "notes": "护盾量与生命值挂钩；生命达标后再考虑充能/伤害"
+        }
+      ]
+    },
+    "10000022": {
+      "name": "温迪",
+      "profiles": [
+        {
+          "name": "聚怪辅助",
+          "archetype": "support",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0.8,
+            "er": 0.6,
+            "cr": 0,
+            "cd": 0
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "er",
+              "em"
+            ],
+            "goblet": [
+              "anemoDmg",
+              "em"
+            ],
+            "circlet": [
+              "em"
+            ]
+          },
+          "supportWeights": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "em": 0.8,
+            "er": 0.6,
+            "cr": 0,
+            "cd": 0,
+            "heal": 0,
+            "dmg": 0.3
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 1.2,
+          "thresholds": [],
+          "notes": "风套减抗位，主堆精通与充能；充能线按 150% 粗设"
+        }
+      ]
+    },
+    "10000060": {
+      "name": "夜兰",
+      "profiles": [
+        {
+          "name": "副C",
+          "archetype": "hpDamage",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 1,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0,
+            "er": 0.4,
+            "cr": 1,
+            "cd": 1
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "hpPct"
+            ],
+            "goblet": [
+              "hydroDmg",
+              "hpPct"
+            ],
+            "circlet": [
+              "cr",
+              "cd"
+            ]
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 1.3,
+          "thresholds": [],
+          "notes": "生命倍率后台副C；充能线按常见 160% 粗设"
+        }
+      ]
+    },
+    "10000025": {
+      "name": "行秋",
+      "profiles": [
+        {
+          "name": "副C",
+          "archetype": "atkDamage",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 1,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0,
+            "er": 0.5,
+            "cr": 1,
+            "cd": 1
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "atkPct",
+              "er"
+            ],
+            "goblet": [
+              "hydroDmg",
+              "atkPct"
+            ],
+            "circlet": [
+              "cr",
+              "cd"
+            ]
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 1.6,
+          "thresholds": [],
+          "notes": "雨帘剑吃攻击加成；充能线按常见 180% 粗设"
+        }
+      ]
+    },
+    "10000023": {
+      "name": "香菱",
+      "profiles": [
+        {
+          "name": "副C",
+          "archetype": "atkDamage",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 1,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0.3,
+            "er": 0.5,
+            "cr": 1,
+            "cd": 1
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "atkPct",
+              "er"
+            ],
+            "goblet": [
+              "pyroDmg",
+              "atkPct"
+            ],
+            "circlet": [
+              "cr",
+              "cd"
+            ]
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 1.6,
+          "thresholds": [],
+          "notes": "锅巴/旋火轮吃攻击与反应，充能线按常见 180% 粗设"
+        }
+      ]
+    },
+    "10000032": {
+      "name": "班尼特",
+      "profiles": [
+        {
+          "name": "增伤辅助",
+          "archetype": "support",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 1,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0,
+            "er": 0.6,
+            "cr": 0,
+            "cd": 0
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "hpPct",
+              "er"
+            ],
+            "goblet": [
+              "hpPct",
+              "pyroDmg"
+            ],
+            "circlet": [
+              "hpPct",
+              "heal"
+            ]
+          },
+          "supportWeights": {
+            "hp": 1,
+            "atk": 0,
+            "def": 0,
+            "em": 0,
+            "er": 0.5,
+            "cr": 0,
+            "cd": 0,
+            "heal": 0.6,
+            "dmg": 0.2
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 1.3,
+          "thresholds": [],
+          "notes": "治疗量与生命挂钩；攻击拐来自基础攻击，不受圣遗物影响"
+        }
+      ]
+    },
+    "10000054": {
+      "name": "珊瑚宫心海",
+      "profiles": [
+        {
+          "name": "治疗辅助",
+          "archetype": "support",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 1,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0,
+            "er": 0.4,
+            "cr": 0,
+            "cd": 0
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "hpPct",
+              "er"
+            ],
+            "goblet": [
+              "hpPct"
+            ],
+            "circlet": [
+              "heal",
+              "hpPct"
+            ]
+          },
+          "supportWeights": {
+            "hp": 1,
+            "atk": 0,
+            "def": 0,
+            "em": 0,
+            "er": 0.4,
+            "cr": 0,
+            "cd": 0,
+            "heal": 1,
+            "dmg": 0.2
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 1.2,
+          "thresholds": [],
+          "notes": "治疗量与生命挂钩；暴击率被天赋压到 -100%，双暴无收益"
+        }
+      ]
+    },
+    "10000070": {
+      "name": "妮露",
+      "profiles": [
+        {
+          "name": "绽放触发",
+          "archetype": "emTransform",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0.8,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 1,
+            "er": 0.3,
+            "cr": 0,
+            "cd": 0
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "em",
+              "hpPct"
+            ],
+            "goblet": [
+              "em",
+              "hpPct"
+            ],
+            "circlet": [
+              "em",
+              "hpPct"
+            ]
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 0,
+          "thresholds": [],
+          "notes": "丰穰之核为剧变反应，双暴权重为 0；生命提高自身战技伤害"
+        },
+        {
+          "name": "战技输出",
+          "archetype": "hpDamage",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 1,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0.4,
+            "er": 0.2,
+            "cr": 0.8,
+            "cd": 0.8
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "hpPct",
+              "em"
+            ],
+            "goblet": [
+              "hydroDmg",
+              "hpPct"
+            ],
+            "circlet": [
+              "cr",
+              "cd"
+            ]
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 0,
+          "thresholds": [],
+          "notes": "水刃吃生命与暴击；通用预设，可用引擎反推"
+        }
+      ]
+    },
+    "10000078": {
+      "name": "艾尔海森",
+      "profiles": [
+        {
+          "name": "激化主C",
+          "archetype": "emHybrid",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 1,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0.7,
+            "er": 0.1,
+            "cr": 1,
+            "cd": 1
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "atkPct",
+              "em"
+            ],
+            "goblet": [
+              "dendroDmg",
+              "atkPct"
+            ],
+            "circlet": [
+              "cr",
+              "cd"
+            ]
+          },
+          "scalingStat": "atk",
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 0,
+          "thresholds": [],
+          "notes": "激化队同时吃攻击与精通，精通权重可随队伍调整"
+        }
+      ]
+    },
+    "10000058": {
+      "name": "八重神子",
+      "profiles": [
+        {
+          "name": "副C",
+          "archetype": "atkDamage",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 1,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0.4,
+            "er": 0.3,
+            "cr": 1,
+            "cd": 1
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "atkPct",
+              "em"
+            ],
+            "goblet": [
+              "electroDmg",
+              "atkPct"
+            ],
+            "circlet": [
+              "cr",
+              "cd"
+            ]
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 1.1,
+          "thresholds": [],
+          "notes": "杀生樱吃攻击；大招 90 能量，偏大招循环时把充能线调高"
+        }
+      ]
+    },
+    "10000066": {
+      "name": "神里绫人",
+      "profiles": [
+        {
+          "name": "主C",
+          "archetype": "atkDamage",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 1,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0.1,
+            "er": 0.2,
+            "cr": 1,
+            "cd": 1
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "atkPct"
+            ],
+            "goblet": [
+              "hydroDmg",
+              "atkPct"
+            ],
+            "circlet": [
+              "cr",
+              "cd"
+            ]
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 0,
+          "thresholds": [],
+          "notes": "短轴站场，攻击倍率为主"
+        }
+      ]
+    },
+    "10000047": {
+      "name": "枫原万叶",
+      "profiles": [
+        {
+          "name": "增伤辅助",
+          "archetype": "support",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 1,
+            "er": 0.6,
+            "cr": 0,
+            "cd": 0
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "em",
+              "er"
+            ],
+            "goblet": [
+              "em"
+            ],
+            "circlet": [
+              "em"
+            ]
+          },
+          "supportWeights": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "em": 1,
+            "er": 0.5,
+            "cr": 0,
+            "cd": 0,
+            "heal": 0,
+            "dmg": 0.3
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 1.3,
+          "thresholds": [],
+          "notes": "精通转全队增伤，主堆精通；充能线按 160% 粗设"
+        }
+      ]
+    },
+    "10000089": {
+      "name": "芙宁娜",
+      "profiles": [
+        {
+          "name": "副C",
+          "archetype": "hpDamage",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 1,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0,
+            "er": 0.4,
+            "cr": 1,
+            "cd": 1
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "hpPct",
+              "er"
+            ],
+            "goblet": [
+              "hydroDmg",
+              "hpPct"
+            ],
+            "circlet": [
+              "cr",
+              "cd"
+            ]
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 1.4,
+          "thresholds": [],
+          "notes": "生命倍率后台伤害；充能需求随队伍/武器波动，可按实际调"
+        },
+        {
+          "name": "增伤辅助",
+          "archetype": "support",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 1,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0,
+            "er": 0.6,
+            "cr": 0,
+            "cd": 0
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "hpPct",
+              "er"
+            ],
+            "goblet": [
+              "hpPct"
+            ],
+            "circlet": [
+              "hpPct"
+            ]
+          },
+          "supportWeights": {
+            "hp": 1,
+            "atk": 0,
+            "def": 0,
+            "em": 0,
+            "er": 0.6,
+            "cr": 0,
+            "cd": 0,
+            "heal": 0,
+            "dmg": 0.2
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 1.6,
+          "thresholds": [],
+          "notes": "增伤与生命、充能相关；通用预设，可按队伍调整"
+        }
+      ]
+    },
+    "10000087": {
+      "name": "那维莱特",
+      "profiles": [
+        {
+          "name": "重击主C",
+          "archetype": "hpDamage",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 1,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0.2,
+            "er": 0.2,
+            "cr": 1,
+            "cd": 1
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "hpPct"
+            ],
+            "goblet": [
+              "hydroDmg",
+              "hpPct"
+            ],
+            "circlet": [
+              "cr",
+              "cd"
+            ]
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 0,
+          "thresholds": [],
+          "notes": "生命倍率重击流，充能需求低"
+        }
+      ]
+    },
+    "10000096": {
+      "name": "阿蕾奇诺",
+      "profiles": [
+        {
+          "name": "主C",
+          "archetype": "atkDamage",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 1,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0.2,
+            "er": 0.1,
+            "cr": 1,
+            "cd": 1
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "atkPct"
+            ],
+            "goblet": [
+              "pyroDmg",
+              "atkPct"
+            ],
+            "circlet": [
+              "cr",
+              "cd"
+            ]
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 0,
+          "thresholds": [],
+          "notes": "攻击倍率普攻流；通用攻击双暴预设"
+        }
+      ]
+    },
+    "10000106": {
+      "name": "玛薇卡",
+      "profiles": [
+        {
+          "name": "主C",
+          "archetype": "atkDamage",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 1,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0.2,
+            "er": 0.2,
+            "cr": 1,
+            "cd": 1
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "atkPct"
+            ],
+            "goblet": [
+              "pyroDmg",
+              "atkPct"
+            ],
+            "circlet": [
+              "cr",
+              "cd"
+            ]
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 0,
+          "thresholds": [],
+          "notes": "通用攻击双暴预设，可用引擎反推"
+        }
+      ]
+    },
+    "10000098": {
+      "name": "克洛琳德",
+      "profiles": [
+        {
+          "name": "主C",
+          "archetype": "atkDamage",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 1,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0.2,
+            "er": 0.2,
+            "cr": 1,
+            "cd": 1
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "atkPct"
+            ],
+            "goblet": [
+              "electroDmg",
+              "atkPct"
+            ],
+            "circlet": [
+              "cr",
+              "cd"
+            ]
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 0,
+          "thresholds": [],
+          "notes": "攻击倍率雷伤，通用预设"
+        }
+      ]
+    },
+    "10000093": {
+      "name": "闲云",
+      "profiles": [
+        {
+          "name": "增伤辅助",
+          "archetype": "support",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 1,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0,
+            "er": 0.6,
+            "cr": 0,
+            "cd": 0
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "atkPct",
+              "er"
+            ],
+            "goblet": [
+              "atkPct",
+              "anemoDmg"
+            ],
+            "circlet": [
+              "atkPct"
+            ]
+          },
+          "supportWeights": {
+            "hp": 0,
+            "atk": 1,
+            "def": 0,
+            "em": 0,
+            "er": 0.6,
+            "cr": 0,
+            "cd": 0,
+            "heal": 0,
+            "dmg": 0.2
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 1.4,
+          "thresholds": [],
+          "notes": "攻击转全队增伤；充能线按常见 180% 粗设"
+        }
+      ]
+    },
+    "10000103": {
+      "name": "希诺宁",
+      "profiles": [
+        {
+          "name": "减抗辅助",
+          "archetype": "support",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 1,
+            "em": 0,
+            "er": 0.3,
+            "cr": 0,
+            "cd": 0
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "defPct",
+              "er"
+            ],
+            "goblet": [
+              "defPct"
+            ],
+            "circlet": [
+              "defPct"
+            ]
+          },
+          "supportWeights": {
+            "hp": 0,
+            "atk": 0,
+            "def": 1,
+            "em": 0,
+            "er": 0.3,
+            "cr": 0,
+            "cd": 0,
+            "heal": 0,
+            "dmg": 0.3
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 0,
+          "thresholds": [],
+          "notes": "防御向减抗辅助，通用预设，可用引擎反推"
+        }
+      ]
+    },
+    "10000091": {
+      "name": "娜维娅",
+      "profiles": [
+        {
+          "name": "主C",
+          "archetype": "atkDamage",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 1,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0,
+            "er": 0.1,
+            "cr": 1,
+            "cd": 1
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "atkPct"
+            ],
+            "goblet": [
+              "geoDmg",
+              "atkPct"
+            ],
+            "circlet": [
+              "cr",
+              "cd"
+            ]
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 0,
+          "thresholds": [],
+          "notes": "攻击倍率岩伤"
+        }
+      ]
+    },
+    "10000084": {
+      "name": "林尼",
+      "profiles": [
+        {
+          "name": "主C",
+          "archetype": "atkDamage",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 1,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0.1,
+            "er": 0.1,
+            "cr": 1,
+            "cd": 1
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "atkPct"
+            ],
+            "goblet": [
+              "pyroDmg",
+              "atkPct"
+            ],
+            "circlet": [
+              "cr",
+              "cd"
+            ]
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 0,
+          "thresholds": [],
+          "notes": "攻击倍率火伤"
+        }
+      ]
+    },
+    "10000086": {
+      "name": "莱欧斯利",
+      "profiles": [
+        {
+          "name": "主C",
+          "archetype": "atkDamage",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 1,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0.1,
+            "er": 0.1,
+            "cr": 1,
+            "cd": 1
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "atkPct"
+            ],
+            "goblet": [
+              "cryoDmg",
+              "atkPct"
+            ],
+            "circlet": [
+              "cr",
+              "cd"
+            ]
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 0,
+          "thresholds": [],
+          "notes": "攻击倍率冰伤"
+        }
+      ]
+    },
+    "10000071": {
+      "name": "赛诺",
+      "profiles": [
+        {
+          "name": "激化主C",
+          "archetype": "atkDamage",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 1,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0.5,
+            "er": 0.1,
+            "cr": 1,
+            "cd": 1
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "atkPct",
+              "em"
+            ],
+            "goblet": [
+              "electroDmg",
+              "atkPct"
+            ],
+            "circlet": [
+              "cr",
+              "cd"
+            ]
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 0,
+          "thresholds": [],
+          "notes": "激化队精通权重较高，通用预设"
+        }
+      ]
+    },
+    "10000069": {
+      "name": "提纳里",
+      "profiles": [
+        {
+          "name": "激化副C",
+          "archetype": "emHybrid",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 1,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0.8,
+            "er": 0.1,
+            "cr": 1,
+            "cd": 1
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "em",
+              "atkPct"
+            ],
+            "goblet": [
+              "dendroDmg"
+            ],
+            "circlet": [
+              "cr",
+              "cd"
+            ]
+          },
+          "scalingStat": "atk",
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 0,
+          "thresholds": [],
+          "notes": "激化副C，精通与攻击并重"
+        }
+      ]
+    },
+    "10000049": {
+      "name": "宵宫",
+      "profiles": [
+        {
+          "name": "主C",
+          "archetype": "atkDamage",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 1,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0.3,
+            "er": 0.1,
+            "cr": 1,
+            "cd": 1
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "atkPct",
+              "em"
+            ],
+            "goblet": [
+              "pyroDmg",
+              "atkPct"
+            ],
+            "circlet": [
+              "cr",
+              "cd"
+            ]
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 0,
+          "thresholds": [],
+          "notes": "普攻火伤，打反应时精通有收益"
+        }
+      ]
+    },
+    "10000057": {
+      "name": "荒泷一斗",
+      "profiles": [
+        {
+          "name": "主C",
+          "archetype": "defDamage",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 1,
+            "em": 0,
+            "er": 0.2,
+            "cr": 1,
+            "cd": 1
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "defPct"
+            ],
+            "goblet": [
+              "geoDmg",
+              "defPct"
+            ],
+            "circlet": [
+              "cr",
+              "cd"
+            ]
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 0,
+          "thresholds": [],
+          "notes": "防御转攻击，堆防御与双暴"
+        }
+      ]
+    },
+    "10000075": {
+      "name": "流浪者",
+      "profiles": [
+        {
+          "name": "主C",
+          "archetype": "atkDamage",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 1,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0.1,
+            "er": 0.2,
+            "cr": 1,
+            "cd": 1
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "atkPct"
+            ],
+            "goblet": [
+              "anemoDmg",
+              "atkPct"
+            ],
+            "circlet": [
+              "cr",
+              "cd"
+            ]
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 0,
+          "thresholds": [],
+          "notes": "攻击倍率风伤"
+        }
+      ]
+    },
+    "10000079": {
+      "name": "迪希雅",
+      "profiles": [
+        {
+          "name": "副C",
+          "archetype": "atkDamage",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0.7,
+            "atkFlat": 0,
+            "atkPct": 0.7,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0,
+            "er": 0.3,
+            "cr": 1,
+            "cd": 1
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "atkPct",
+              "hpPct"
+            ],
+            "goblet": [
+              "pyroDmg",
+              "atkPct"
+            ],
+            "circlet": [
+              "cr",
+              "cd"
+            ]
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 0,
+          "thresholds": [],
+          "notes": "通用预设，可用引擎反推；机制复杂，建议按实际玩法微调"
+        }
+      ]
+    },
+    "10000082": {
+      "name": "白术",
+      "profiles": [
+        {
+          "name": "治疗辅助",
+          "archetype": "support",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 1,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0,
+            "er": 0.5,
+            "cr": 0,
+            "cd": 0
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "hpPct",
+              "er"
+            ],
+            "goblet": [
+              "hpPct"
+            ],
+            "circlet": [
+              "heal",
+              "hpPct"
+            ]
+          },
+          "supportWeights": {
+            "hp": 1,
+            "atk": 0,
+            "def": 0,
+            "em": 0,
+            "er": 0.5,
+            "cr": 0,
+            "cd": 0,
+            "heal": 0.9,
+            "dmg": 0.1
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 1.4,
+          "thresholds": [],
+          "notes": "治疗与护盾吃生命；充能线按常见 180% 粗设"
+        }
+      ]
+    },
+    "10000063": {
+      "name": "申鹤",
+      "profiles": [
+        {
+          "name": "冰拐",
+          "archetype": "support",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 1,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0,
+            "er": 0.6,
+            "cr": 0,
+            "cd": 0
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "atkPct",
+              "er"
+            ],
+            "goblet": [
+              "atkPct",
+              "cryoDmg"
+            ],
+            "circlet": [
+              "atkPct"
+            ]
+          },
+          "supportWeights": {
+            "hp": 0,
+            "atk": 1,
+            "def": 0,
+            "em": 0,
+            "er": 0.6,
+            "cr": 0,
+            "cd": 0,
+            "heal": 0,
+            "dmg": 0.2
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 1.4,
+          "thresholds": [],
+          "notes": "冰翎增伤吃自身攻击；充能线按常见 180% 粗设"
+        }
+      ]
+    },
+    "10000101": {
+      "name": "基尼奇",
+      "profiles": [
+        {
+          "name": "主C",
+          "archetype": "atkDamage",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 1,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0.4,
+            "er": 0.1,
+            "cr": 1,
+            "cd": 1
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "atkPct",
+              "em"
+            ],
+            "goblet": [
+              "dendroDmg",
+              "atkPct"
+            ],
+            "circlet": [
+              "cr",
+              "cd"
+            ]
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 0,
+          "thresholds": [],
+          "notes": "燃烧/烈绽放队精通有收益，通用预设"
+        }
+      ]
+    },
+    "10000102": {
+      "name": "玛拉妮",
+      "profiles": [
+        {
+          "name": "主C",
+          "archetype": "hpDamage",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 1,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0.3,
+            "er": 0.1,
+            "cr": 1,
+            "cd": 1
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "hpPct",
+              "em"
+            ],
+            "goblet": [
+              "hydroDmg",
+              "hpPct"
+            ],
+            "circlet": [
+              "cr",
+              "cd"
+            ]
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 0,
+          "thresholds": [],
+          "notes": "生命倍率，通用预设"
+        }
+      ]
+    },
+    "10000104": {
+      "name": "恰斯卡",
+      "profiles": [
+        {
+          "name": "主C",
+          "archetype": "atkDamage",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 1,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0.2,
+            "er": 0.1,
+            "cr": 1,
+            "cd": 1
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "atkPct"
+            ],
+            "goblet": [
+              "anemoDmg",
+              "atkPct"
+            ],
+            "circlet": [
+              "cr",
+              "cd"
+            ]
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 0,
+          "thresholds": [],
+          "notes": "通用攻击双暴预设，可用引擎反推"
+        }
+      ]
+    },
+    "10000095": {
+      "name": "希格雯",
+      "profiles": [
+        {
+          "name": "治疗辅助",
+          "archetype": "support",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 1,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0,
+            "er": 0.4,
+            "cr": 0,
+            "cd": 0
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "hpPct",
+              "er"
+            ],
+            "goblet": [
+              "hpPct"
+            ],
+            "circlet": [
+              "heal",
+              "hpPct"
+            ]
+          },
+          "supportWeights": {
+            "hp": 1,
+            "atk": 0,
+            "def": 0,
+            "em": 0,
+            "er": 0.4,
+            "cr": 0,
+            "cd": 0,
+            "heal": 1,
+            "dmg": 0
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 1.2,
+          "thresholds": [],
+          "notes": "治疗量与生命挂钩，通用预设"
+        }
+      ]
+    },
+    "10000094": {
+      "name": "千织",
+      "profiles": [
+        {
+          "name": "副C",
+          "archetype": "defDamage",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 1,
+            "em": 0,
+            "er": 0.1,
+            "cr": 1,
+            "cd": 1
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "defPct"
+            ],
+            "goblet": [
+              "geoDmg",
+              "defPct"
+            ],
+            "circlet": [
+              "cr",
+              "cd"
+            ]
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 0,
+          "thresholds": [],
+          "notes": "防御倍率后台岩伤"
+        }
+      ]
+    },
+    "10000099": {
+      "name": "艾梅莉埃",
+      "profiles": [
+        {
+          "name": "副C",
+          "archetype": "atkDamage",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 1,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0.2,
+            "er": 0.2,
+            "cr": 1,
+            "cd": 1
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "atkPct"
+            ],
+            "goblet": [
+              "dendroDmg",
+              "atkPct"
+            ],
+            "circlet": [
+              "cr",
+              "cd"
+            ]
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 0,
+          "thresholds": [],
+          "notes": "通用攻击双暴预设，可用引擎反推"
+        }
+      ]
+    },
+    "10000105": {
+      "name": "欧洛伦",
+      "profiles": [
+        {
+          "name": "副C",
+          "archetype": "atkDamage",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 1,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0.3,
+            "er": 0.4,
+            "cr": 1,
+            "cd": 1
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "atkPct",
+              "er"
+            ],
+            "goblet": [
+              "electroDmg",
+              "atkPct"
+            ],
+            "circlet": [
+              "cr",
+              "cd"
+            ]
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 1.2,
+          "thresholds": [],
+          "notes": "通用预设，可用引擎反推"
+        }
+      ]
+    },
+    "10000108": {
+      "name": "蓝砚",
+      "profiles": [
+        {
+          "name": "护盾辅助",
+          "archetype": "support",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 1,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0,
+            "er": 0.5,
+            "cr": 0,
+            "cd": 0
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "atkPct",
+              "er"
+            ],
+            "goblet": [
+              "atkPct"
+            ],
+            "circlet": [
+              "atkPct"
+            ]
+          },
+          "supportWeights": {
+            "hp": 0,
+            "atk": 1,
+            "def": 0,
+            "em": 0,
+            "er": 0.5,
+            "cr": 0,
+            "cd": 0,
+            "heal": 0,
+            "dmg": 0.2
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 1.2,
+          "thresholds": [],
+          "notes": "护盾量吃攻击（4★ 风系），通用预设，可用引擎反推"
+        }
+      ]
+    },
+    "10000110": {
+      "name": "伊安珊",
+      "profiles": [
+        {
+          "name": "增伤辅助",
+          "archetype": "support",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 1,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0,
+            "er": 0.5,
+            "cr": 0,
+            "cd": 0
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "atkPct",
+              "er"
+            ],
+            "goblet": [
+              "atkPct"
+            ],
+            "circlet": [
+              "atkPct"
+            ]
+          },
+          "supportWeights": {
+            "hp": 0,
+            "atk": 1,
+            "def": 0,
+            "em": 0,
+            "er": 0.5,
+            "cr": 0,
+            "cd": 0,
+            "heal": 0,
+            "dmg": 0.2
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 1.2,
+          "thresholds": [],
+          "notes": "攻击拐，通用预设，可用引擎反推"
+        }
+      ]
+    },
+    "10000111": {
+      "name": "瓦雷莎",
+      "profiles": [
+        {
+          "name": "主C",
+          "archetype": "atkDamage",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 1,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0.2,
+            "er": 0.1,
+            "cr": 1,
+            "cd": 1
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "atkPct"
+            ],
+            "goblet": [
+              "electroDmg",
+              "atkPct"
+            ],
+            "circlet": [
+              "cr",
+              "cd"
+            ]
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 0,
+          "thresholds": [],
+          "notes": "通用攻击双暴预设，可用引擎反推"
+        }
+      ]
+    },
+    "10000114": {
+      "name": "丝柯克",
+      "profiles": [
+        {
+          "name": "主C",
+          "archetype": "atkDamage",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 1,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0.2,
+            "er": 0.1,
+            "cr": 1,
+            "cd": 1
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "atkPct"
+            ],
+            "goblet": [
+              "cryoDmg",
+              "atkPct"
+            ],
+            "circlet": [
+              "cr",
+              "cd"
+            ]
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 0,
+          "thresholds": [],
+          "notes": "通用攻击双暴预设，可用引擎反推"
+        }
+      ]
+    },
+    "10000021": {
+      "name": "安柏",
+      "profiles": [
+        {
+          "name": "副C",
+          "archetype": "atkDamage",
+          "mode": "B",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 1,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 0.2,
+            "er": 0.2,
+            "cr": 1,
+            "cd": 1
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "atkPct"
+            ],
+            "goblet": [
+              "pyroDmg",
+              "atkPct"
+            ],
+            "circlet": [
+              "cr",
+              "cd"
+            ]
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 0,
+          "thresholds": [],
+          "notes": "通用攻击双暴预设，可用引擎反推（demo 角色）"
+        }
+      ]
+    }
+  }
+}

@@ -111,20 +111,6 @@ function normalizeDustPieceResult(engineMethod, ctx, piece, raw) {
   const baseAnalysis = raw?.analysis || raw;
   let analysis = decorateAnalysis(baseAnalysis, mode, slot);
   let combos = Array.isArray(analysis?.combos) ? analysis.combos.map((a) => decorateAnalysis(a, mode, slot)) : null;
-  if ((!combos || !combos.length) && piece) {
-    const keys = (piece.substats || []).map((s) => s.key).filter(Boolean);
-    const pairs = pairsOf(keys);
-    const built = [];
-    for (const targets of pairs) {
-      try {
-        const res = engineMethod(ctx, piece);
-        if (res && res.pmf) built.push(decorateAnalysis(res, mode, slot));
-      } catch {
-        break;
-      }
-    }
-    if (built.length) combos = built;
-  }
   if (!combos || !combos.length) combos = analysis ? [analysis] : [];
   combos = combos.slice().sort((a, b) => (b.scorePerCost || 0) - (a.scorePerCost || 0));
   const best = combos[0] || analysis;

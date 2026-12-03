@@ -39,8 +39,11 @@ relic-forge/
 ## 2. 运行与构建
 
 ```powershell
-# 引擎/数据测试（Node 24）
-node --test tests/engine tests/data
+# 引擎/数据测试（Node 24：--test 只接受 glob，不接受目录）
+node --test "tests/engine/**/*.test.mjs" "tests/data/**/*.test.mjs"
+
+# 独立校验（MC 对拍）
+node --test "tests/verify/**/*.test.mjs"
 
 # 本地 UI 联调：起静态服务后用浏览器打开 http://127.0.0.1:8123/
 node tools/serve-ui.mjs

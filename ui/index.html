@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>圣遗物工坊</title>
+<link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+<div class="app">
+  <!-- ================= 顶栏（无边框窗口自绘） ================= -->
+  <header class="topbar" id="topbar">
+    <div class="topbar-left">
+      <div class="app-title-row">
+        <span class="app-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 3h12l4 6-10 12L2 9z" />
+            <path d="M2 9h20M12 21 8 9l2-6M12 21l4-12-2-6" />
+          </svg>
+        </span>
+        <h1 class="app-title">圣遗物工坊</h1>
+        <span class="app-version mono" id="appVersion">v1.0</span>
+      </div>
+      <div class="meta-pills" id="metaPills">
+        <span class="meta-pill off" id="pillStatus"><span class="dot"></span><span id="pillStatusText">初始化…</span></span>
+        <span class="meta-pill mono" id="pillUid">UID --</span>
+        <span class="meta-pill" id="pillTtl">缓存 --</span>
+        <span class="meta-pill" id="pillChars">-- 角色</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="icon-btn" id="btnRefresh" title="刷新展柜数据" aria-label="刷新展柜数据">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36" /><polyline points="21 3 21 9 15 9" />
+        </svg>
+      </button>
+      <button type="button" class="icon-btn" id="btnTheme" title="切换深浅色主题" aria-label="切换深浅色主题"></button>
+      <button type="button" class="icon-btn" id="btnSettings" title="设置" aria-label="设置">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        </svg>
+      </button>
+      <button type="button" class="icon-btn" id="btnHelp" title="帮助与模型说明" aria-label="帮助与模型说明">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M9.1 9a3 3 0 1 1 4.4 2.67c-.9.5-1.5 1.2-1.5 2.33v.5" />
+          <line x1="12" y1="17.5" x2="12" y2="17.51" />
+        </svg>
+      </button>
+      <span class="topbar-divider" aria-hidden="true"></span>
+      <button type="button" class="icon-btn" id="btnMin" title="最小化" aria-label="最小化">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round">
+          <line x1="6" y1="12" x2="18" y2="12" />
+        </svg>
+      </button>
+      <button type="button" class="icon-btn close" id="btnClose" title="关闭" aria-label="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round">
+          <line x1="7" y1="7" x2="17" y2="17" /><line x1="17" y1="7" x2="7" y2="17" />
+        </svg>
+      </button>
+    </div>
+  </header>
+  <div class="global-progress" id="globalProgress" aria-hidden="true"><div class="global-progress-fill"></div></div>
+
+  <!-- ================= 主体两栏 ================= -->
+  <div class="app-body">
+    <div class="workspace" id="workspace">
+      <aside class="col-left scroll-area" id="colLeft" aria-label="输入与设置">
+        <!-- 01 数据接入 -->
+        <section class="widget-card" id="cardData" data-card="data">
+          <div class="card-head">
+            <div class="card-title-wrap">
+              <span class="index-badge">01</span>
+              <div class="title-col">
+                <div class="title-top">
+                  <h2 class="card-title">数据接入</h2>
+                  <span id="dataStatus"></span>
+                </div>
+                <p class="card-subtitle">UID 拉取 / 内置示例 / 粘贴或打开 Enka JSON</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="info-well" id="dataWell">
+            <div class="well-primary" id="dataPrimary">尚未载入展柜数据</div>
+            <div class="well-extras" id="dataExtras" hidden></div>
+            <div class="stats-row" id="dataStats" hidden></div>
+            <div class="well-meta" id="dataMeta">
+              <span class="meta-schedule">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><polyline points="12 7 12 12 15 14" /></svg>
+                <span id="dataMetaText">等待载入数据</span>
+              </span>
+              <span class="task-pill mono" id="dataSourcePill">未连接</span>
+            </div>
+          </div>
+
+          <div class="error-bar" id="dataError" hidden>
+            <span class="error-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12" y2="17.01" /></svg>
+            </span>
+            <span class="error-text" id="dataErrorText"></span>
+            <button type="button" class="link-btn" id="btnDataErrorClose">收起</button>
+          </div>
+
+          <div class="input-row">
+            <label class="field grow">
+              <span class="field-label">原神 UID</span>
+              <input id="uidInput" class="text-input mono" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="9 位数字，例如 618285856" />
+            </label>
+            <button type="button" class="act-btn primary" id="btnFetchUid">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
+              <span>拉取</span>
+            </button>
+          </div>
+
+          <div class="action-grid">
+            <button type="button" class="act-btn secondary" id="btnDemo">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3" /><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" /><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" /></svg>
+              <span>加载示例</span>
+            </button>
+            <button type="button" class="act-btn secondary" id="btnPaste">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /><rect x="8" y="2" width="8" height="4" rx="1" /></svg>
+              <span>粘贴 JSON</span>
+            </button>
+            <button type="button" class="act-btn secondary" id="btnOpenFile">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" /></svg>
+              <span>打开文件</span>
+            </button>
+            <button type="button" class="act-btn secondary" id="btnDataHelp">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M9.1 9a3 3 0 1 1 4.4 2.67c-.9.5-1.5 1.2-1.5 2.33v.5" /><line x1="12" y1="17.5" x2="12" y2="17.51" /></svg>
+              <span>使用说明</span>
+            </button>
+          </div>
+
+          <div class="hint-line" id="dataHint">浏览器模式：仅支持示例 / 粘贴 / 文件导入；桌面版可直接拉取 UID。</div>
+        </section>
+
+        <!-- 02 角色与流派 -->
+        <section class="widget-card" id="cardProfile" data-card="profile">
+          <div class="card-head">
+            <div class="card-title-wrap">
+              <span class="index-badge">02</span>
+              <div class="title-col">
+                <div class="title-top">
+                  <h2 class="card-title">角色与流派</h2>
+                  <span id="profileStatus"></span>
+                </div>
+                <p class="card-subtitle">有效词条 · 主词条池 · 外置拐 · 阈值约束</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="empty-well" id="profileEmpty">
+            <span class="empty-well-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+            </span>
+            <p>先载入展柜数据，再选择角色与流派</p>
+          </div>
+
+          <div id="profileContent" hidden>
+            <div class="char-strip" id="charList" role="listbox" aria-label="角色列表"></div>
+
+            <div class="control-row">
+              <label class="field grow">
+                <span class="field-label">流派预设</span>
+                <select id="profileSelect" class="select"></select>
+              </label>
+              <button type="button" class="act-btn secondary compact" id="btnInferProfile" title="根据当前面板反推流派权重">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m3 21 12-12" /><path d="M15 4V2M15 10V8M11 6H9M21 6h-2M19.4 4.6l-1.4 1.4M19.4 7.4 18 6" /></svg>
+                <span>反推</span>
+              </button>
+            </div>
+
+            <div class="control-row">
+              <label class="field grow">
+                <span class="field-label">收益模板</span>
+                <select id="archetypeSelect" class="select"></select>
+              </label>
+              <div class="seg-group" id="modeSeg" data-profile="mode" role="group" aria-label="估值模式">
+                <button type="button" class="seg-btn" data-value="A" title="模式 A：加权有效词条">A</button>
+                <button type="button" class="seg-btn" data-value="B" title="模式 B：实战面板稀释">B</button>
+              </div>
+            </div>
+
+            <div class="section-head">
+              <span class="section-title">副词条权重</span>
+              <button type="button" class="link-btn" id="btnResetWeights">按模板重置</button>
+            </div>
+            <div class="weight-grid" id="weightGrid">
+              <label class="weight-item" title="小生命"><span>小生命</span><input class="num-input" type="number" min="0" max="100" step="5" data-profile="weights.hpFlat" data-scale="100" /></label>
+              <label class="weight-item" title="小攻击"><span>小攻击</span><input class="num-input" type="number" min="0" max="100" step="5" data-profile="weights.atkFlat" data-scale="100" /></label>
+              <label class="weight-item" title="小防御"><span>小防御</span><input class="num-input" type="number" min="0" max="100" step="5" data-profile="weights.defFlat" data-scale="100" /></label>
+              <label class="weight-item" title="大生命"><span>大生命</span><input class="num-input" type="number" min="0" max="100" step="5" data-profile="weights.hpPct" data-scale="100" /></label>
+              <label class="weight-item" title="大攻击"><span>大攻击</span><input class="num-input" type="number" min="0" max="100" step="5" data-profile="weights.atkPct" data-scale="100" /></label>
+              <label class="weight-item" title="大防御"><span>大防御</span><input class="num-input" type="number" min="0" max="100" step="5" data-profile="weights.defPct" data-scale="100" /></label>
+              <label class="weight-item" title="元素精通"><span>精通</span><input class="num-input" type="number" min="0" max="100" step="5" data-profile="weights.em" data-scale="100" /></label>
+              <label class="weight-item" title="元素充能效率"><span>充能</span><input class="num-input" type="number" min="0" max="100" step="5" data-profile="weights.er" data-scale="100" /></label>
+              <label class="weight-item" title="暴击率"><span>暴击</span><input class="num-input" type="number" min="0" max="100" step="5" data-profile="weights.cr" data-scale="100" /></label>
+              <label class="weight-item" title="暴击伤害"><span>爆伤</span><input class="num-input" type="number" min="0" max="100" step="5" data-profile="weights.cd" data-scale="100" /></label>
+            </div>
+
+            <div class="section-head">
+              <span class="section-title">有效主词条池</span>
+              <span class="section-hint">点击切换</span>
+            </div>
+            <div class="mains-pool" id="mainsPool">
+              <div class="pool-row"><span class="pool-label">沙</span><div class="chip-row" id="mainsSands"></div></div>
+              <div class="pool-row"><span class="pool-label">杯</span><div class="chip-row" id="mainsGoblet"></div></div>
+              <div class="pool-row"><span class="pool-label">头</span><div class="chip-row" id="mainsCirclet"></div></div>
+            </div>
+
+            <div class="fold" id="foldBuffs">
+              <button type="button" class="fold-head" id="foldBuffsHead" aria-expanded="false" aria-controls="foldBuffsBody">
+                <span class="fold-title">外置 Buff · 充能约束 · 阈值</span>
+                <span class="fold-chevron">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9" /></svg>
+                </span>
+              </button>
+              <div class="fold-body" id="foldBuffsBody" hidden>
+                <div class="buff-grid">
+                  <label class="weight-item"><span>攻击%</span><input class="num-input" type="number" min="0" max="200" step="5" data-profile="buffs.atkPct" data-scale="100" /></label>
+                  <label class="weight-item"><span>生命%</span><input class="num-input" type="number" min="0" max="200" step="5" data-profile="buffs.hpPct" data-scale="100" /></label>
+                  <label class="weight-item"><span>防御%</span><input class="num-input" type="number" min="0" max="200" step="5" data-profile="buffs.defPct" data-scale="100" /></label>
+                  <label class="weight-item"><span>暴击%</span><input class="num-input" type="number" min="0" max="100" step="1" data-profile="buffs.cr" data-scale="100" /></label>
+                  <label class="weight-item"><span>爆伤%</span><input class="num-input" type="number" min="0" max="200" step="5" data-profile="buffs.cd" data-scale="100" /></label>
+                  <label class="weight-item"><span>精通</span><input class="num-input" type="number" min="0" max="600" step="20" data-profile="buffs.em" /></label>
+                  <label class="weight-item"><span>充能%</span><input class="num-input" type="number" min="0" max="100" step="5" data-profile="buffs.er" data-scale="100" /></label>
+                  <label class="weight-item"><span>增伤%</span><input class="num-input" type="number" min="0" max="200" step="5" data-profile="buffs.dmg" data-scale="100" /></label>
+                </div>
+
+                <div class="control-row">
+                  <label class="field">
+                    <span class="field-label">充能底线</span>
+                    <span class="num-field"><input class="num-input" type="number" min="0" max="300" step="5" data-profile="erMin" data-scale="100" /><span class="unit">%</span></span>
+                  </label>
+                  <div class="field">
+                    <span class="field-label">违规处理</span>
+                    <div class="seg-group" data-rule="erMode" role="group" aria-label="充能违规处理">
+                      <button type="button" class="seg-btn" data-value="hard">硬判</button>
+                      <button type="button" class="seg-btn" data-value="soft">软惩罚</button>
+                    </div>
+                  </div>
+                  <label class="field">
+                    <span class="field-label">惩罚系数</span>
+                    <span class="num-field"><input class="num-input" type="number" min="0" max="100" step="5" data-rule="erPenalty" data-scale="100" /><span class="unit">%</span></span>
+                  </label>
+                </div>
+
+                <div class="section-head">
+                  <span class="section-title">阈值线段（最多 3 条）</span>
+                  <button type="button" class="link-btn" id="btnAddThreshold">+ 添加</button>
+                </div>
+                <div class="threshold-list" id="thresholdList"></div>
+
+                <label class="field">
+                  <span class="field-label">流派备注</span>
+                  <input id="profileNotes" class="text-input" type="text" maxlength="120" placeholder="例如：双冰共鸣 20% 暴击，杯子接受攻击杯" data-profile="notes" />
+                </label>
+              </div>
+            </div>
+
+            <div class="hint-line" id="profileHint">修改后即时重算（防抖 80ms）。</div>
+          </div>
+        </section>
+
+        <!-- 03 求解设置 -->
+        <section class="widget-card" id="cardSettings" data-card="settings">
+          <div class="card-head">
+            <div class="card-title-wrap">
+              <span class="index-badge">03</span>
+              <div class="title-col">
+                <div class="title-top">
+                  <h2 class="card-title">求解设置</h2>
+                  <span id="settingsStatus"></span>
+                </div>
+                <p class="card-subtitle">启圣之尘档位 · 掉落基准 · 约束与排序</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-block">
+            <div class="setting-row">
+              <div class="setting-label">启圣之尘档位<span class="setting-desc">保底次数 k</span></div>
+              <div class="seg-group" data-rule="dustTier" role="group" aria-label="启圣之尘档位">
+                <button type="button" class="seg-btn" data-value="normal">常规</button>
+                <button type="button" class="seg-btn" data-value="advanced">高阶</button>
+                <button type="button" class="seg-btn" data-value="oracle">谕告</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-label">掉落基准<span class="setting-desc">初始 4 词条概率</span></div>
+              <div class="seg-group" data-rule="dropInitial4Prob" data-type="number" role="group" aria-label="掉落基准">
+                <button type="button" class="seg-btn" data-value="0.2">秘境 20%</button>
+                <button type="button" class="seg-btn" data-value="0.34">还圣 34%</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-label">暴击率溢出截断<span class="setting-desc">CR &gt; 100% 不计收益</span></div>
+              <button type="button" class="switch-btn" role="switch" data-rule="crCap" aria-label="暴击率溢出截断"><span class="switch-thumb"></span></button>
+            </div>
+            <div class="setting-row">
+              <div class="setting-label">充能违规<span class="setting-desc">低于底线时</span></div>
+              <div class="seg-group" data-rule="erMode" role="group" aria-label="充能违规处理">
+                <button type="button" class="seg-btn" data-value="hard">硬判</button>
+                <button type="button" class="seg-btn" data-value="soft">软惩罚</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-label">排序口径<span class="setting-desc">榜单与最优解</span></div>
+              <select class="select" data-rule="objective" aria-label="排序口径">
+                <option value="resinPerCost">节省体力 / 成本</option>
+                <option value="deltaPerCost">净提升 / 成本</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="action-grid">
+            <button type="button" class="act-btn secondary" id="btnAdvancedSettings">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14" /><line x1="4" y1="10" x2="4" y2="3" /><line x1="12" y1="21" x2="12" y2="12" /><line x1="12" y1="8" x2="12" y2="3" /><line x1="20" y1="21" x2="20" y2="16" /><line x1="20" y1="12" x2="20" y2="3" /></svg>
+              <span>完整设置</span>
+            </button>
+            <button type="button" class="act-btn secondary" id="btnOpenHelp2">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M9.1 9a3 3 0 1 1 4.4 2.67c-.9.5-1.5 1.2-1.5 2.33v.5" /><line x1="12" y1="17.5" x2="12" y2="17.51" /></svg>
+              <span>模型说明</span>
+            </button>
+          </div>
+
+          <div class="well-meta">
+            <span class="meta-schedule">数据版本 <span class="mono" id="dataVersion">--</span></span>
+            <span class="task-pill mono" id="engineModeText">引擎 --</span>
+          </div>
+        </section>
+      </aside>
+
+      <main class="col-right scroll-area" id="colRight" aria-label="求解结果">
+        <!-- 04 启圣之尘寻优 -->
+        <section class="widget-card" id="cardDust" data-card="dust">
+          <div class="card-head">
+            <div class="card-title-wrap">
+              <span class="index-badge">04</span>
+              <div class="title-col">
+                <div class="title-top">
+                  <h2 class="card-title">启圣之尘寻优</h2>
+                  <span id="dustStatus"></span>
+                </div>
+                <p class="card-subtitle">遍历 4 条副词条的 6 种二组合，找当前最优重塑方案</p>
+              </div>
+            </div>
+          </div>
+          <div class="card-progress" data-progress><div class="card-progress-fill" data-progress-fill></div><span class="card-progress-label" data-progress-label></span></div>
+          <div class="slot-tabs" id="dustSlots" role="tablist" aria-label="圣遗物部位"></div>
+          <div class="info-well compact-well" id="dustInfo">
+            <div class="well-primary" id="dustInfoPrimary">载入数据后自动分析当前槽位</div>
+            <div class="stats-row" id="dustInfoStats"></div>
+          </div>
+          <div class="list" id="dustList"></div>
+        </section>
+
+        <!-- 05 祝圣之霜寻优 -->
+        <section class="widget-card" id="cardSynth" data-card="synth">
+          <div class="card-head">
+            <div class="card-title-wrap">
+              <span class="index-badge">05</span>
+              <div class="title-col">
+                <div class="title-top">
+                  <h2 class="card-title">祝圣之霜寻优</h2>
+                  <span id="synthStatus"></span>
+                </div>
+                <p class="card-subtitle">遍历有效主词条池 × 目标副词条组合，按成本收益排序</p>
+              </div>
+            </div>
+          </div>
+          <div class="card-progress" data-progress><div class="card-progress-fill" data-progress-fill></div><span class="card-progress-label" data-progress-label></span></div>
+          <div class="slot-tabs" id="synthSlots" role="tablist" aria-label="圣遗物部位"></div>
+          <div class="synth-toolbar">
+            <div class="synth-cost" id="synthCostInfo">请选择部位后开始求解</div>
+            <button type="button" class="act-btn primary" id="btnSolveSynth">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4" /></svg>
+              <span>开始求解</span>
+            </button>
+          </div>
+          <div class="synth-summary" id="synthSummary" hidden></div>
+          <div class="list" id="synthList"></div>
+        </section>
+
+        <!-- 06 全展柜榜单 -->
+        <section class="widget-card" id="cardRank" data-card="rank">
+          <div class="card-head">
+            <div class="card-title-wrap">
+              <span class="index-badge">06</span>
+              <div class="title-col">
+                <div class="title-top">
+                  <h2 class="card-title">全展柜榜单</h2>
+                  <span id="rankStatus"></span>
+                </div>
+                <p class="card-subtitle">跨角色横向比较：每件装备 / 每个部位的最优操作</p>
+              </div>
+            </div>
+          </div>
+          <div class="card-progress" data-progress><div class="card-progress-fill" data-progress-fill></div><span class="card-progress-label" data-progress-label></span></div>
+          <div class="rank-toolbar">
+            <div class="seg-group" id="rankTabs" role="tablist" aria-label="榜单类型">
+              <button type="button" class="seg-btn" data-value="dust" role="tab">启圣之尘</button>
+              <button type="button" class="seg-btn" data-value="synth" role="tab">祝圣之霜</button>
+            </div>
+            <button type="button" class="act-btn primary" id="btnSolveRank">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line x1="6" y1="20" x2="6" y2="14" /></svg>
+              <span>生成榜单</span>
+            </button>
+          </div>
+          <div class="list" id="rankList"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+</div>
+
+<!-- ================= Toast / 模态 ================= -->
+<div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+<div class="modal-root" id="modalRoot" hidden>
+  <div class="modal-backdrop"></div>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1">
+    <header class="modal-head">
+      <div class="modal-title-col">
+        <h2 class="modal-title" id="modalTitle">标题</h2>
+        <p class="modal-subtitle" id="modalSubtitle" hidden></p>
+      </div>
+      <button type="button" class="icon-btn sm" id="modalClose" aria-label="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"><line x1="7" y1="7" x2="17" y2="17" /><line x1="17" y1="7" x2="7" y2="17" /></svg>
+      </button>
+    </header>
+    <div class="modal-body" id="modalBody"></div>
+    <footer class="modal-foot" id="modalFoot"></footer>
+  </div>
+</div>
+
+<!-- ================= 模板：设置 ================= -->
+<template id="tplSettings">
+  <div class="settings-modal">
+    <section class="set-section">
+      <h3 class="set-title">启圣之尘</h3>
+      <div class="set-row">
+        <div class="set-label">重塑档位<span class="set-desc">保底命中 2 条目标副词条的次数 k</span></div>
+        <div class="seg-group" data-rule="dustTier" role="group" aria-label="重塑档位">
+          <button type="button" class="seg-btn" data-value="normal">常规 k=2</button>
+          <button type="button" class="seg-btn" data-value="advanced">高阶 k=3</button>
+          <button type="button" class="seg-btn" data-value="oracle">谕告 k=4</button>
+        </div>
+      </div>
+      <div class="set-row">
+        <div class="set-label">初始 4 词条概率<span class="set-desc">祝圣之霜 / 秘境生成时初始 4 条副词条的概率</span></div>
+        <span class="num-field"><input class="num-input" type="number" min="0" max="100" step="1" data-rule="initial4Prob" data-scale="100" aria-label="初始4词条概率" /><span class="unit">%</span></span>
+      </div>
+      <div class="set-row">
+        <div class="set-label">掉落基准<span class="set-desc">计算等价节省体力时使用的掉落初始 4 词条概率</span></div>
+        <div class="seg-group" data-rule="dropInitial4Prob" data-type="number" role="group" aria-label="掉落基准">
+          <button type="button" class="seg-btn" data-value="0.2">秘境 / 霜 20%</button>
+          <button type="button" class="seg-btn" data-value="0.34">还圣 / 周本 34%</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="set-section">
+      <h3 class="set-title">估值与约束</h3>
+      <div class="set-row">
+        <div class="set-label">暴击率溢出截断<span class="set-desc">CR 超过 100% 的部分不计收益</span></div>
+        <button type="button" class="switch-btn" role="switch" data-rule="crCap" aria-label="暴击率溢出截断"><span class="switch-thumb"></span></button>
+      </div>
+      <div class="set-row">
+        <div class="set-label">充能违规处理<span class="set-desc">替换后 ER 低于角色底线时</span></div>
+        <div class="seg-group" data-rule="erMode" role="group" aria-label="充能违规处理">
+          <button type="button" class="seg-btn" data-value="hard">硬判不合法</button>
+          <button type="button" class="seg-btn" data-value="soft">软惩罚</button>
+        </div>
+      </div>
+      <div class="set-row">
+        <div class="set-label">soft 惩罚系数<span class="set-desc">D × 系数（仅软惩罚模式生效）</span></div>
+        <span class="num-field"><input class="num-input" type="number" min="0" max="100" step="5" data-rule="erPenalty" data-scale="100" aria-label="soft惩罚系数" /><span class="unit">%</span></span>
+      </div>
+      <div class="set-row">
+        <div class="set-label">排序口径<span class="set-desc">榜单与最优解使用</span></div>
+        <select class="select" data-rule="objective" aria-label="排序口径">
+          <option value="resinPerCost">等价节省体力 / 成本</option>
+          <option value="deltaPerCost">期望净提升 / 成本</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="set-section">
+      <h3 class="set-title">高级树脂常量</h3>
+      <div class="num-grid">
+        <label class="num-field-block"><span>单次秘境树脂</span><input class="num-input" type="number" min="1" max="200" step="1" data-rule="resinPerRun" /><span class="unit">树脂</span></label>
+        <label class="num-field-block"><span>单次五星产出</span><input class="num-input" type="number" min="0.1" max="5" step="0.005" data-rule="fiveStarPerRun" /><span class="unit">件</span></label>
+        <label class="num-field-block"><span>目标套装概率</span><input class="num-input" type="number" min="0" max="100" step="1" data-rule="targetSetProb" data-scale="100" /><span class="unit">%</span></label>
+        <label class="num-field-block"><span>指定部位概率</span><input class="num-input" type="number" min="0" max="100" step="1" data-rule="slotProb" data-scale="100" /><span class="unit">%</span></label>
+        <label class="num-field-block"><span>树脂上限截断</span><input class="num-input" type="number" min="1000" max="1000000" step="10000" data-rule="tailCapResin" /><span class="unit">树脂</span></label>
+      </div>
+    </section>
+
+    <section class="set-section">
+      <h3 class="set-title">数据与缓存</h3>
+      <div class="set-row">
+        <div class="set-label">数据版本<span class="set-desc" id="setMetaSource">—</span></div>
+        <span class="mono small" id="setDataVersion">—</span>
+      </div>
+      <div class="set-row">
+        <div class="set-label">引擎 / 数据源<span class="set-desc">真实引擎或内置演示</span></div>
+        <span id="setEngineMode">—</span>
+      </div>
+      <div class="set-row">
+        <div class="set-label">缓存与默认值<span class="set-desc">清空 Enka 磁盘缓存 / 恢复默认设置</span></div>
+        <div class="row-actions">
+          <button type="button" class="act-btn danger compact" id="btnClearCache">清空缓存</button>
+          <button type="button" class="act-btn secondary compact" id="btnResetRules">恢复默认</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="set-section about-section">
+      <h3 class="set-title">关于</h3>
+      <p>圣遗物工坊 v1.0 · 原神圣遗物「启圣之尘 / 祝圣之霜」最优解计算器。</p>
+      <p class="muted small">展柜数据来自 Enka.Network 公开 API；所有概率为精确离散分布计算结果，不使用蒙特卡洛模拟。估值用于横向比较，不含套装/队伍/抗性等外部乘区，仅供决策参考。</p>
+    </section>
+  </div>
+</template>
+
+<!-- ================= 模板：帮助 ================= -->
+<template id="tplHelp">
+  <div class="help-modal">
+    <section class="help-section">
+      <h3>四步走完一次决策</h3>
+      <ol class="help-list">
+        <li><b>接入数据</b>：输入 UID 拉取展柜，或「加载示例 / 粘贴 JSON / 打开文件」离线演示。</li>
+        <li><b>选角色与流派</b>：在 02 卡片选角色，套用预设或按面板反推，再按需调权重、主词条池与外置拐。</li>
+        <li><b>看寻优</b>：04 自动列出当前槽位每件圣遗物 6 种二词条组合的最优解；05 求解祝圣之霜的最优「主词条 + 两条目标副词条」。</li>
+        <li><b>横向比较</b>：06 生成全展柜榜单，按「等价节省体力 / 成本」或「期望净提升 / 成本」排序。</li>
+      </ol>
+    </section>
+    <section class="help-section">
+      <h3>两种操作</h3>
+      <p><b>启圣之尘（重塑）</b>：保留 4 条副词条及其初始值，仅重新分配 N 次强化与档位；玩家指定 2 条目标副词条，常规 / 高阶 / 谕告对应保底 k = 2 / 3 / 4。UI 会自动遍历 6 种二组合并推荐收益最高的一组。</p>
+      <p><b>祝圣之霜（定向合成）</b>：锁定套装、部位、主词条与 2 条目标副词条，按初始 4 词条概率决定 N = 5 / 4，其余 2 条按权重无放回抽样。UI 遍历有效主词条池 × 目标词条组合后按成本收益排序。</p>
+    </section>
+    <section class="help-section">
+      <h3>估值模型</h3>
+      <ul class="help-list">
+        <li><b>模式 A · 加权有效词条</b>：V = Σ wᵢ × 词条贡献，直观、接近社区评分；小词条按实时基础白值动态折算。</li>
+        <li><b>模式 B · 实战面板稀释（默认）</b>：把候选圣遗物替换进当前面板，按攻击 / 生命 / 防御 / 精通双暴 / 纯精通 / 纯辅助 5 套模板计算相对提升，自动体现稀释、暴击溢出与充能破线。</li>
+        <li><b>阈值线段</b>：对生命 / 攻击 / 防御 / 精通设置阈值 T，达标前用 wPre、超出后用 wPost 降权。</li>
+        <li><b>充能底线</b>：替换后低于底线时硬判不合法，或按系数软惩罚。</li>
+      </ul>
+    </section>
+    <section class="help-section">
+      <h3>指标怎么读</h3>
+      <dl class="help-dl">
+        <dt>胜率</dt><dd>严格超越当前实装面板的概率（重塑后可选保留原状，失败不亏）。</dd>
+        <dt>正收益截断期望</dt><dd>只累计变好的结果，ΔV 的期望；负收益被截断，更贴近决策收益。</dd>
+        <dt>等价节省体力</dt><dd>把提升折算为「再刷多少树脂才能自然刷到同等水平」，按精确掉落分布计算，含主词条池联合概率与上限截断。</dd>
+        <dt>P50 / P90</dt><dd>结果分布的 50% / 90% 分位点；直方图展示 40 桶精确 PMF 分布。</dd>
+        <dt>风险</dt><dd>暴击率下降概率、充能跌破底线概率、总体倒退概率。</dd>
+      </dl>
+    </section>
+    <section class="help-section">
+      <h3>模型假设与免责声明</h3>
+      <ul class="help-list muted">
+        <li>面板数据来自 Enka.Network 公开展柜；解析使用 appendPropIdList 无损还原强化档位，不用展示值反推。</li>
+        <li>估值为相对比较，不含套装效果、队伍增伤、敌人抗性与防御等外部乘区；外置拐需用户自行填入。</li>
+        <li>祝圣之霜的初始 4 词条概率、掉落基准、树脂常量均可在设置中调整，以适配不同版本假设。</li>
+        <li>所有结果均为精确概率计算，但游戏版本与数据版本可能变化，最终以游戏内实际表现和自身账号规划为准。</li>
+      </ul>
+    </section>
+    <section class="help-section">
+      <h3>快捷操作</h3>
+      <ul class="help-list">
+        <li><span class="kbd">Esc</span> 关闭模态 / 收起详情</li>
+        <li><span class="kbd">F5</span> 刷新展柜数据（桌面版）</li>
+        <li>URL 参数：<code>?demo=1</code> 自动示例、<code>?dark=1</code> 深色、<code>?mock=1</code> 纯前端演示。</li>
+      </ul>
+    </section>
+  </div>
+</template>
+
+<!-- ================= 模板：导入 ================= -->
+<template id="tplImport">
+  <div class="import-modal">
+    <p class="modal-desc">粘贴 <code>https://enka.network/api/uid/{UID}/</code> 返回的完整 JSON，或从本地文件载入。浏览器模式受 CORS 限制无法直连，建议手动保存 JSON。</p>
+    <textarea id="importText" class="json-area" spellcheck="false" placeholder='{"playerInfo": { ... }, "avatarInfoList": [ ... ]}'></textarea>
+    <div class="error-bar" id="importError" hidden>
+      <span class="error-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12" y2="17.01" /></svg>
+      </span>
+      <span class="error-text" id="importErrorText"></span>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="act-btn primary" id="btnImportParse">解析并载入</button>
+      <button type="button" class="act-btn secondary" id="btnImportFile">从文件打开</button>
+      <button type="button" class="act-btn secondary" id="btnImportDemo">加载内置示例</button>
+    </div>
+  </div>
+</template>
+
+<script type="module" src="js/ui/app.js"></script>
+</body>
+</html>

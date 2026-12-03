@@ -105,7 +105,7 @@ export function finalizeAnalysis({ kind, acc, oldV, cost, rules, resinCurve = nu
     erBreak: acc.pErBreak,
     dmgDown: acc.pDown,
   };
-  let resin = { Rold: 0, Rnew: 0, saved: 0, savedPerCost: 0, capped: false };
+  let resin = { Rold: 0, Rnew: 0, saved: 0, savedPerCost: 0, capped: false, poolHint: null };
   if (resinCurve) {
     const atOld = resinCurve.at(oldV);
     const atNew = resinCurve.at(oldV + acc.ePositive);
@@ -118,6 +118,7 @@ export function finalizeAnalysis({ kind, acc, oldV, cost, rules, resinCurve = nu
       saved,
       savedPerCost: cost > 0 ? saved / cost : 0,
       capped: !!(atOld.capped || atNew.capped),
+      poolHint: null,
     };
   }
   const scorePerCost = rules.objective === 'deltaPerCost'

@@ -124,6 +124,8 @@ export function normalizeProfile(avatar, raw) {
     thresholds,
     emCurve,
     supportWeights,
+    /** 自动计入白名单 4 件套实战加成（迭代 2 §B2），默认开 */
+    autoSetBonus: input.autoSetBonus !== false,
     notes: input.notes != null ? String(input.notes) : '',
   };
 }
@@ -192,14 +194,14 @@ export function inferProfile(avatar) {
   const element = normalizeElement(av.element || 'None');
   const defs = ARCHETYPE_DEFAULTS[archetype];
 
-  // 主词条：优先实际佩戴 + 默认池
+  // 主词条：先按模板默认池；已装备且主词条合法的部位只保留当前主词条（迭代 2 §B1）
   const mains = defaultMains(archetype, element);
   for (const slot of ['sands', 'goblet', 'circlet']) {
     const observed = observedMains[slot];
-    if (observed && SLOT_DEFS[slot].mains.includes(observed) && !mains[slot].includes(observed)) {
-      mains[slot] = [observed, ...mains[slot]];
+    if (observed && SLOT_DEFS[slot].mains.includes(observed)) {
+      mains[slot] = [observed];
     }
-    mains[slot] = mains[slot].slice(0, 4);
+    // 未装备 / 主词条不合法：保留 ARCHETYPE_DEFAULTS 默认池
   }
 
   const weights = { ...defs.weights };
@@ -233,6 +235,7 @@ export function inferProfile(avatar) {
     thresholds: [],
     emCurve: { ...defs.emCurve },
     supportWeights,
+    autoSetBonus: true,
     notes: '根据当前武器与圣遗物主词条自动反推，建议按队伍实际调整',
   };
   return normalizeProfile(av, inferred);

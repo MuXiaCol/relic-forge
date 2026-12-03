@@ -252,7 +252,7 @@ test('sets.json：setId -> 中文套装名，可被 demo/引擎反查', () => {
 
 // -------------------------------------------------------------------- chars
 
-test('chars.json：avatarId -> {name, element, weapon, rarity}', () => {
+test('chars.json：avatarId -> {name, element, weapon, rarity, icon}', () => {
   const chars = data('chars.json');
   const locZh = data('loc-zh.json');
   const ids = Object.keys(chars);
@@ -261,36 +261,59 @@ test('chars.json：avatarId -> {name, element, weapon, rarity}', () => {
 
   const rarityCount = { 4: 0, 5: 0 };
   const elementSeen = new Set();
+  const iconRe = /^UI_AvatarIcon_[A-Za-z0-9_]+$/;
+  const nullIcons = [];
   for (const avatarId of ids) {
     assert.match(avatarId, /^\d{5,}$/, `avatarId ${avatarId} 应为数字字符串`);
     const char = chars[avatarId];
-    assert.deepEqual(Object.keys(char).sort(), ['element', 'name', 'rarity', 'weapon']);
+    assert.deepEqual(
+      Object.keys(char).sort(),
+      ['element', 'icon', 'name', 'rarity', 'weapon'],
+      `${avatarId} 字段集合应为 name/element/weapon/rarity/icon`,
+    );
     assert.equal(typeof char.name, 'string');
     assert.ok(char.name.trim().length > 0, `${avatarId} 名字为空`);
     assert.ok(Object.values(locZh).includes(char.name), `${char.name} 应能在 loc-zh.json 里反查到`);
     assert.ok(ELEMENTS.includes(char.element), `${avatarId} element ${char.element} 非法`);
     assert.ok(char.weapon === null || /^WEAPON_[A-Z_]+$/.test(char.weapon), `${avatarId} weapon 非法`);
     assert.ok(char.rarity === 4 || char.rarity === 5, `${avatarId} rarity 应为 4/5`);
+    // 迭代 2 §A1：icon 为 Enka UI 头像图片名（或 null；当前快照要求 100% 非空）
+    if (char.icon === null) {
+      nullIcons.push(avatarId);
+    } else {
+      assert.equal(typeof char.icon, 'string', `${avatarId} icon 应为字符串或 null`);
+      assert.match(char.icon, iconRe, `${avatarId} icon ${char.icon} 格式非法`);
+      assert.ok(!char.icon.includes('Side_'), `${avatarId} icon 应去掉 Side_ 前缀`);
+      assert.ok(!char.icon.endsWith('.png'), `${avatarId} icon 不应带路径或 .png`);
+    }
     rarityCount[char.rarity] += 1;
     elementSeen.add(char.element);
   }
+  assert.deepEqual(nullIcons, [], `当前快照应所有角色都有 icon（100% 非空），null: ${nullIcons}`);
   assert.ok(rarityCount[5] >= 60, `5★ 角色数应 ≥60，实际 ${rarityCount[5]}`);
   assert.ok(rarityCount[4] >= 40, `4★ 角色数应 ≥40，实际 ${rarityCount[4]}`);
   for (const element of ['Ice', 'Wind', 'Fire', 'Water', 'Electric', 'Rock', 'Grass']) {
     assert.ok(elementSeen.has(element), `缺少 ${element} 系角色`);
   }
 
-  // 契约 §4.5 示例与 demo 角色
+  // 契约 §4.5 示例、icon 推导规则与 demo 角色
   assert.deepEqual(chars['10000002'], {
     name: '神里绫华',
     element: 'Ice',
     weapon: 'WEAPON_SWORD_ONE_HAND',
     rarity: 5,
+    icon: 'UI_AvatarIcon_Ayaka',
   });
   assert.equal(chars['10000046'].name, '胡桃');
   assert.equal(chars['10000046'].element, 'Fire');
   assert.equal(chars['10000032'].name, '班尼特');
   assert.equal(chars['10000032'].rarity, 4);
+  assert.equal(chars['10000122'].name, '奈芙尔');
+  assert.equal(chars['10000122'].element, 'Grass');
+  assert.equal(chars['10000122'].icon, 'UI_AvatarIcon_Nefer');
+  // 旅行者基础条目按 SideIconName 分别推导出男女头像
+  assert.equal(chars['10000005'].icon, 'UI_AvatarIcon_PlayerBoy');
+  assert.equal(chars['10000007'].icon, 'UI_AvatarIcon_PlayerGirl');
   for (const demoAvatarId of ['10000021', '10000032', '10000037', '10000025']) {
     assert.ok(chars[demoAvatarId], `demo 角色 ${demoAvatarId} 应存在于 chars.json`);
   }
@@ -418,6 +441,68 @@ test('presets.json：角色/流派预设结构合法且覆盖各元素与模板'
   for (const element of ['Ice', 'Fire', 'Water', 'Electric', 'Grass', 'Rock', 'Wind']) {
     assert.ok(damageElements.has(element), `缺少 ${element} 系伤害向预设`);
   }
+});
+
+test('presets.json：奈芙尔（10000122）精通主 C 预设符合迭代 2 §A2', () => {
+  const presets = data('presets.json');
+  const chars = data('chars.json');
+
+  assert.ok(chars['10000122'], 'chars.json 应包含奈芙尔 10000122');
+  assert.equal(chars['10000122'].name, '奈芙尔');
+  assert.equal(chars['10000122'].element, 'Grass');
+
+  const entry = presets.characters['10000122'];
+  assert.ok(entry, 'presets.json 应包含奈芙尔预设');
+  assert.equal(entry.name, '奈芙尔');
+  assert.ok(Array.isArray(entry.profiles) && entry.profiles.length >= 1);
+  const profile = entry.profiles.find((p) => p.name === '精通主 C');
+  assert.ok(profile, '奈芙尔应有「精通主 C」流派');
+
+  // 迭代 2 §A2 指定的字段
+  assert.equal(profile.archetype, 'emHybrid');
+  assert.equal(profile.mode, 'B');
+  assert.equal(profile.element, 'Grass');
+  assert.equal(profile.element, chars['10000122'].element);
+  assert.equal(profile.scalingStat, 'em');
+  assert.deepEqual(profile.weights, {
+    hpFlat: 0,
+    hpPct: 0,
+    atkFlat: 0.3,
+    atkPct: 0.4,
+    defFlat: 0,
+    defPct: 0,
+    em: 1,
+    er: 0.2,
+    cr: 1,
+    cd: 1,
+  });
+
+  // 空之杯主词条池只勾 em；沙只勾 em；头冠暴击/爆伤
+  assert.deepEqual(profile.mains, {
+    flower: ['hpFlat'],
+    plume: ['atkFlat'],
+    sands: ['em'],
+    goblet: ['em'],
+    circlet: ['cr', 'cd'],
+  });
+  assert.deepEqual(profile.mains.goblet, ['em']);
+  assert.deepEqual(profile.mains.sands, ['em']);
+  assert.equal(profile.mains.goblet.length, 1);
+
+  const zeroBuffs = {
+    hpFlat: 0, hpPct: 0, atkFlat: 0, atkPct: 0, defFlat: 0, defPct: 0,
+    cr: 0, cd: 0, em: 0, er: 0, dmg: 0, heal: 0,
+  };
+  assert.deepEqual(profile.buffs, zeroBuffs);
+  assert.equal(profile.erMin, 0);
+  assert.deepEqual(profile.thresholds, []);
+  assert.deepEqual(profile.emCurve, { coef: 2.78, base: 1400 });
+  assert.deepEqual(profile.supportWeights, {
+    hp: 0, atk: 0, def: 0, em: 0, er: 0, cr: 0, cd: 0, heal: 0, dmg: 0,
+  });
+  assert.equal(typeof profile.notes, 'string');
+  assert.ok(profile.notes.includes('空之杯'), 'notes 应说明空之杯只勾精通');
+  assert.ok(profile.notes.includes('精通'), 'notes 应说明精通主词条');
 });
 
 // -------------------------------------------------------------------- demo

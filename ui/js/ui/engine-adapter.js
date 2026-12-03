@@ -192,6 +192,29 @@ export async function createAdapter({ forceMock = false, onPhase = null } = {}) 
     return null;
   }
 
+  /** 组装与 crossCharacterReport 元素同形的榜单条目（用于 UI 逐槽分片） */
+  function entryFor(ctx, source, slot, analysis) {
+    const avatar = ctx.avatar || {};
+    const piece = ctx.pieces?.[slot] || avatar.artifacts?.[slot];
+    const mainDef = source === 'dust' && piece ? constants?.MAIN_DEFS?.[piece.mainKey] : null;
+    const mainLabel = source === 'synth' ? (analysis?.mainLabel || '') : (mainDef?.label || '');
+    const subtitle = Array.isArray(analysis?.targetLabels) && analysis.targetLabels.length
+      ? analysis.targetLabels.join(' + ')
+      : (ctx.profile?.name || '');
+    return {
+      uid: ctx.snapshot?.uid || null,
+      avatarId: avatar.avatarId,
+      avatarName: avatar.name,
+      slot,
+      slotLabel: constants?.SLOT_DEFS?.[slot]?.label || slot,
+      source,
+      mainLabel,
+      subtitle,
+      analysis: decorateAnalysis(analysis, ctx.profile?.mode, slot),
+      mode: analysis?.mode || ctx.profile?.mode,
+    };
+  }
+
   const api = {
     mode,
     engineKind,
@@ -328,6 +351,50 @@ export async function createAdapter({ forceMock = false, onPhase = null } = {}) 
         dust: (res.dust || []).map(decorateItem),
         synth: (res.synth || []).map(decorateItem),
       };
+    },
+
+    /** 单槽榜单条目：UI 逐角色 × 逐槽调用并在之间让出事件循环（§C7） */
+    rankSlotEntries(ctx, slot) {
+      const out = { dust: null, synth: null };
+      try {
+        const dustFn = ensureEngineMethod('analyzeDustSlot');
+        if (dustFn) {
+          const view = dustFn(ctx, slot);
+          if (view?.best) out.dust = entryFor(ctx, 'dust', slot, view.best);
+        }
+      } catch (err) {
+        console.warn('[adapter] 榜单尘埃单槽失败', slot, err);
+      }
+      try {
+        const synthFn = ensureEngineMethod('analyzeSynthSlot');
+        if (synthFn) {
+          const res = synthFn(ctx, slot, {});
+          const bestAnalysis = res?.best?.analysis || res?.combos?.[0]?.analysis || null;
+          if (bestAnalysis) out.synth = entryFor(ctx, 'synth', slot, bestAnalysis);
+        }
+      } catch (err) {
+        console.warn('[adapter] 榜单祝圣之霜单槽失败', slot, err);
+      }
+      return out;
+    },
+
+    /** 4 件套检测（§C5）：引擎未就绪时安静降级 */
+    describeSetBonus(avatar, profile) {
+      const fallback = { enabled: profile?.autoSetBonus !== false, detected: [], buffs: {} };
+      const fn = ensureEngineMethod('describeSetBonus');
+      if (!fn) return fallback;
+      try {
+        const res = fn(avatar, profile);
+        if (!res || typeof res !== 'object') return fallback;
+        return {
+          enabled: res.enabled !== false,
+          detected: Array.isArray(res.detected) ? res.detected : [],
+          buffs: res.buffs && typeof res.buffs === 'object' ? res.buffs : {},
+        };
+      } catch (err) {
+        console.warn('[adapter] describeSetBonus 失败，已降级', err);
+        return fallback;
+      }
     },
 
     makeResinCurve(ctx, slot) {

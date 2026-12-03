@@ -6,7 +6,7 @@
 // - 每条 analysis 带 mode / slot。
 // 数值是确定性伪随机生成（无 Math.random），仅用于 UI 演示。
 
-import { MOCK_CONSTANTS, mockSnapshot } from './mock-data.js';
+import { MOCK_CONSTANTS, mockSnapshot, MOCK_SET_BONUS_WHITELIST } from './mock-data.js';
 
 const C = MOCK_CONSTANTS;
 const SUBSTAT_BY_KEY = Object.fromEntries(C.SUBSTATS.map((s) => [s.key, s]));
@@ -273,6 +273,50 @@ function buildHist(pmf, binCount = 40) {
   return { min: round(min, 4), max: round(max, 4), bins };
 }
 
+/** 迭代 2 §B3 的 poolHint 演示：主词条池 >1 时给出主词条碾压提示 */
+function buildMockPoolHint(ctx, slot, kind, mainKey) {
+  const mains = ctx?.profile?.mains?.[slot] || [];
+  if (!Array.isArray(mains) || mains.length <= 1) return null;
+  const piece = ctx?.avatar?.artifacts?.[slot];
+  const currentKey = kind === 'synth' ? mainKey : (piece?.mainKey || mains[0]);
+  const otherKey = mains.find((key) => key !== currentKey);
+  if (!otherKey) return null;
+  const labelOf = (key) => C.MAIN_DEFS[key]?.label || key;
+  return {
+    message: `当前模型认为换【${labelOf(otherKey)}】收益更高，已拉低省树脂；若需同主词条对比，请在左侧取消勾选其他主词条`,
+    otherMainKey: otherKey,
+    otherMainLabel: labelOf(otherKey),
+    currentMainKey: currentKey,
+    currentMainLabel: labelOf(currentKey),
+    otherShare: 0.62,
+    currentShare: 0.38,
+  };
+}
+
+function describeSetBonus(avatar, profile) {
+  const enabled = !(profile && profile.autoSetBonus === false);
+  const detected = [];
+  const buffs = {};
+  if (!enabled || !avatar || typeof avatar !== 'object' || !avatar.artifacts) {
+    return { enabled, detected, buffs };
+  }
+  const counts = new Map();
+  for (const slot of SLOTS) {
+    const piece = avatar.artifacts[slot];
+    if (!piece || piece.setNameHash == null) continue;
+    const hash = String(piece.setNameHash);
+    counts.set(hash, (counts.get(hash) || 0) + 1);
+  }
+  for (const [hash, count] of counts) {
+    if (count < 4) continue;
+    const wl = MOCK_SET_BONUS_WHITELIST[hash];
+    if (!wl) continue;
+    detected.push({ setNameHash: hash, setName: wl.name, count, buffs: { ...wl.buffs }, desc: wl.desc });
+    for (const [key, value] of Object.entries(wl.buffs)) buffs[key] = (buffs[key] || 0) + value;
+  }
+  return { enabled, detected, buffs };
+}
+
 function makeAnalysis(opts) {
   const {
     ctx, piece, slot, kind, targets, mainKey = null, mainLabel = null,
@@ -317,6 +361,7 @@ function makeAnalysis(opts) {
     saved,
     savedPerCost: round(saved / Math.max(1, cost), 2),
     capped: false,
+    poolHint: buildMockPoolHint(ctx, slot, kind, mainKey),
   };
   const ePct = ePositive / Math.max(1e-9, oldV);
   const scorePerCost = rules.objective === 'deltaPerCost'
@@ -629,6 +674,7 @@ function buildProfile(avatar, archetypeKey, name, mode) {
       ...(def.supportWeights || {}),
     },
     notes: '',
+    autoSetBonus: true,
   };
 }
 
@@ -807,5 +853,6 @@ export function createMockEngine(staticData) {
     crossCharacterReport,
     makeResinCurve,
     histogram,
+    describeSetBonus,
   };
 }

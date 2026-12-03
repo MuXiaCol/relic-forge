@@ -481,3 +481,39 @@ ui/js/ui/format.js       # 数字/百分比/中文标签格式化
 - 性能预算（实测，2026-12-03）：单件 dust <50ms ✓；dust 单槽 <500ms ✓；**祝圣之霜单槽（约 60 个组合全枚举）≈3.9s**，跨角色榜单（4 角色）≈33s —— 这两项超出原「槽位 <500ms」预算，已确认为精确枚举的固有成本，UI 采用 `setTimeout` 分片 + 进度条 + 耗时提示处理，并把验收拆分为：
   - 启圣之尘单槽 < 500ms；祝圣之霜单槽 < 8s（组合数随主词条池/权重大小变化）；跨角色榜单 < 60s（UI 必须按角色分片、可取消）。
 
+
+---
+
+## 8. 迭代 2 增量（2026-12-03）
+
+> 本节是 v1.0 之后的增量契约，与上文冲突处以本节为准。实现细节与验收项见 `docs/iteration-2.md`。
+> **数学红线**：`resin.js` 的 `S(v)/R(v)` 公式与 `metrics.js` 的 `saved` 公式保持不变（用户已确认无误）。
+
+### 8.1 数据
+- `ui/data/chars.json` 每个角色新增 `icon`：Enka 图片名（如 `UI_AvatarIcon_Nefer`，无路径/后缀），UI 加载 `https://enka.network/ui/{icon}.png`；缺失为 `null`。
+- `ui/data/presets.json` 新增奈芙尔（10000122）「精通主 C」：`emHybrid`、空之杯主词条池只含 `em`（48 角色 / 52 流派）。
+
+### 8.2 引擎
+- `parseSnapshot`：`avatar.icon`（来自 chars.json）、`piece.setNameHash`（来自 `flat.setNameTextMapHash`）。
+- `inferProfile`：反推时 sands/goblet/circlet **只保留当前已装备的主词条**（未装备该部位才回退模板默认池）；预设不受影响。
+- `profile.autoSetBonus`（默认 true）：白名单 4 件套实战加成。`constants.SET_BONUS_WHITELIST` 以 **setId 为主键**（hash 仅兜底）：
+  15031 逐影猎人 cr+0.36 / 15041 穹境示现之夜 cr+0.30 / 15038 黑曜秘典 cr+0.40 /
+  14001 冰风迷途的勇士 cr+0.20 / 15021 华馆梦醒形骸记 defPct+0.24 / 15023 辰砂往生录 atkPct+0.48 / 15048 炉火融炼之心 atkPct+0.12。
+  仅同 setId ≥4 件触发；**2 件套绝不重复计**（Enka 面板已包含）。生效 buffs 合并进 `ctx.buffsPanel`，`profile.buffs` 不被修改。
+- 新 API `engine.describeSetBonus(avatar, profile)` → `{ enabled, detected:[{setId,setName,count,buffs,desc}], buffs }`。
+- 树脂诊断（不改公式）：`makeResinCurve` 内部额外保存 `curve.perMain=[{mainKey,mainLabel,weight,tail(v)}]`，`S(v)=Σweight·tail(v)`；`analysis.resin.poolHint` 为 `null` 或
+  `{ message, otherMainKey, otherMainLabel, currentMainKey, currentMainLabel, otherShare, currentShare }`。
+  条件：有效主词条池 >1 且其他主词条在 `V_target` 的加权尾概率和 >2× 当前主词条且 ≥50% S。
+- 性能（精度可接受范围内的近似，dust 保持精确）：
+  - 祝圣之霜与掉落的 PMF 分箱：Mode A `bin=0.05`、Mode B `bin=0.001`；掉落曲线实际用 `bin=1e-4`（1e-3 会让 S 尾概率偏大导致独立校验失败，已实测确认）。
+  - 霜目标副词条只枚举权重前 4 名（正权重不足 2 个时兜底到全量，保证非空）；霜随机 2 词条/掉落类型把不影响估值的「废词条」聚合为桶；霜分析按 `(slot,main,targets,mode)` 在 ctx 缓存。
+  - 目标性能（demo 4 角色）：霜单槽 ≤1.5s（实测 ~0.2–0.3s）、跨角色榜单 ≤12s（实测 B ~1.3–2.1s / A ~7–9.5s）、dust 不退化。
+
+### 8.3 UI
+- Enka 头像/圣遗物图标：左栏角色胶囊、圣遗物标题行、榜单行首；`loading=lazy` + 内存缓存 + 加载失败平滑回退色点。
+- 左栏默认 372px，支持拖拽分隔线（320~520，双击复位，宽度持久化）；角色胶囊 2~3 列自适应网格；副词条权重默认折叠 0 权重项，可展开全部 10 项。
+- 右侧详情：风险胶囊移到「风险与分位」标题行右侧，收紧纵向高度，默认窗口 1180×840 展开详情不裁切。
+- `poolHint.message` 以轻量提示渲染；4 件套区新增默认开启开关「自动计入 4 件套触发加成」+ detected 列表；切换即时重算。
+- Enka 本地增量角色库：`localStorage['relic-forge:charLib:v1:<uid>']` 按 avatarId 合并新旧展柜角色（新覆盖同 id，旧的其他保留），显示「展柜 N · 本地库 M」，支持清空；导入/示例不写库。
+- 旧存档迁移：`init.state` 恢复的 `id==='inferred'` profile 会自动窄化 sands/goblet/circlet 主词条池为当前已装备主词条，并补 `autoSetBonus: true`（解决 v1 存档把草伤杯混进奈芙尔精通杯池的问题）。
+- 榜单计算串行 + 角色/槽位之间让出事件循环，防重入；进度条持续更新。

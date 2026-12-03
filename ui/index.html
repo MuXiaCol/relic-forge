@@ -20,7 +20,7 @@
           </svg>
         </span>
         <h1 class="app-title">圣遗物工坊</h1>
-        <span class="app-version mono" id="appVersion">v1.0</span>
+        <span class="app-version mono" id="appVersion">v1.1</span>
       </div>
       <div class="meta-pills" id="metaPills">
         <span class="meta-pill off" id="pillStatus"><span class="dot"></span><span id="pillStatusText">未连接</span></span>
@@ -135,6 +135,11 @@
             </button>
           </div>
 
+          <div class="lib-row" id="charLibRow" hidden>
+            <span class="lib-text" id="charLibInfo">本地角色库 · 0</span>
+            <button type="button" class="link-btn" id="btnClearCharLib">清空本地角色库</button>
+          </div>
+
           <div class="hint-line" id="dataHint">浏览器模式：仅支持示例 / 粘贴 / 文件导入；桌面版可直接拉取 UID。</div>
         </section>
 
@@ -201,6 +206,10 @@
               <label class="weight-item" title="暴击率"><span>暴击</span><input class="num-input" type="number" min="0" max="100" step="5" data-profile="weights.cr" data-scale="100" /></label>
               <label class="weight-item" title="暴击伤害"><span>爆伤</span><input class="num-input" type="number" min="0" max="100" step="5" data-profile="weights.cd" data-scale="100" /></label>
             </div>
+            <div class="weight-toggle-row">
+              <button type="button" class="link-btn" id="btnToggleWeights" aria-expanded="false">展开全部 10 项</button>
+              <span class="section-hint" id="weightVisibleHint">默认只显示权重 &gt; 0 的词条</span>
+            </div>
 
             <div class="section-head">
               <span class="section-title">有效主词条池</span>
@@ -229,6 +238,16 @@
                   <label class="weight-item"><span>精通</span><input class="num-input" type="number" min="0" max="600" step="20" data-profile="buffs.em" /></label>
                   <label class="weight-item"><span>充能%</span><input class="num-input" type="number" min="0" max="100" step="5" data-profile="buffs.er" data-scale="100" /></label>
                   <label class="weight-item"><span>增伤%</span><input class="num-input" type="number" min="0" max="200" step="5" data-profile="buffs.dmg" data-scale="100" /></label>
+                </div>
+
+                <div class="autoset-block">
+                  <div class="setting-row autoset-row">
+                    <div class="setting-label">自动计入 4 件套触发加成
+                      <span class="setting-desc">仅白名单 4 件套实战属性；2 件套已含在 Enka 面板</span>
+                    </div>
+                    <button type="button" class="switch-btn" role="switch" data-profile="autoSetBonus" aria-label="自动计入 4 件套触发加成"><span class="switch-thumb"></span></button>
+                  </div>
+                  <div class="set-bonus-detected" id="setBonusDetected"></div>
                 </div>
 
                 <div class="control-row">
@@ -335,6 +354,8 @@
         </section>
       </aside>
 
+      <div class="col-resizer" id="colResizer" role="separator" aria-orientation="vertical" tabindex="0" title="拖拽调整左栏宽度，双击复位" aria-label="调整左栏宽度"></div>
+
       <main class="col-right scroll-area" id="colRight" aria-label="求解结果">
         <!-- 04 启圣之尘寻优 -->
         <section class="widget-card" id="cardDust" data-card="dust">
@@ -406,9 +427,9 @@
               <button type="button" class="seg-btn" data-value="dust" role="tab">启圣之尘</button>
               <button type="button" class="seg-btn" data-value="synth" role="tab">祝圣之霜</button>
             </div>
-            <button type="button" class="act-btn primary" id="btnSolveRank">
+            <button type="button" class="act-btn primary" id="btnSolveRank" title="生成全展柜榜单">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line x1="6" y1="20" x2="6" y2="14" /></svg>
-              <span>生成榜单</span>
+              <span>生成</span>
             </button>
           </div>
           <div class="list" id="rankList"></div>
@@ -512,6 +533,13 @@
         <span id="setEngineMode">—</span>
       </div>
       <div class="set-row">
+        <div class="set-label">本地角色库<span class="set-desc" id="setCharLibDesc">按 UID 增量保存历史拉取的角色</span></div>
+        <div class="row-actions">
+          <span class="mono small" id="setCharLibInfo">0 名</span>
+          <button type="button" class="act-btn danger compact" id="btnClearCharLibModal">清空本地角色库</button>
+        </div>
+      </div>
+      <div class="set-row">
         <div class="set-label">缓存与默认值<span class="set-desc">清空 Enka 磁盘缓存 / 恢复默认设置</span></div>
         <div class="row-actions">
           <button type="button" class="act-btn danger compact" id="btnClearCache">清空缓存</button>
@@ -522,7 +550,7 @@
 
     <section class="set-section about-section">
       <h3 class="set-title">关于</h3>
-      <p>圣遗物工坊 v1.0 · 原神圣遗物「启圣之尘 / 祝圣之霜」最优解计算器。</p>
+      <p>圣遗物工坊 v1.1 · 原神圣遗物「启圣之尘 / 祝圣之霜」最优解计算器。</p>
       <p class="muted small">展柜数据来自 Enka.Network 公开 API；所有概率为精确离散分布计算结果，不使用蒙特卡洛模拟。估值用于横向比较，不含套装/队伍/抗性等外部乘区，仅供决策参考。</p>
     </section>
   </div>
@@ -552,6 +580,7 @@
         <li><b>模式 B · 实战面板稀释（默认）</b>：把候选圣遗物替换进当前面板，按攻击 / 生命 / 防御 / 精通双暴 / 纯精通 / 纯辅助 5 套模板计算相对提升，自动体现稀释、暴击溢出与充能破线。</li>
         <li><b>阈值线段</b>：对生命 / 攻击 / 防御 / 精通设置阈值 T，达标前用 wPre、超出后用 wPost 降权。</li>
         <li><b>充能底线</b>：替换后低于底线时硬判不合法，或按系数软惩罚。</li>
+        <li><b>自动 4 件套</b>：只计白名单里的 4 件套实战属性（如逐影猎人 +36% 暴击），2 件套已包含在 Enka 面板中，不重复叠加；外置拐区域可单独关闭。</li>
       </ul>
     </section>
     <section class="help-section">

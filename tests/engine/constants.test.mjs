@@ -116,7 +116,7 @@ test('createEngine 导出与契约一致：createEngine / constants', () => {
   const { engine } = loadStatic();
   for (const fn of [
     'parseSnapshot', 'listPresetProfiles', 'inferProfile', 'normalizeProfile', 'createContext',
-    'evaluatePiece', 'analyzeDustPiece', 'analyzeDustSlot', 'listSynthCombos', 'analyzeSynthCombo',
+    'evaluatePiece', 'describeSetBonus', 'analyzeDustPiece', 'analyzeDustSlot', 'listSynthCombos', 'analyzeSynthCombo',
     'analyzeSynthSlot', 'crossCharacterReport', 'makeResinCurve', 'histogram',
   ]) {
     assert.equal(typeof engine[fn], 'function', `engine.${fn} 缺失`);

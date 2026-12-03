@@ -11,6 +11,7 @@ import {
   elemColor, elemLabel, archetypeLabel, OBJECTIVE_LABELS, DUST_TIER_K, DUST_TIER_LABELS,
   MAIN_IS_PCT, SUBSTAT_LABELS, SLOT_LABELS, clamp,
 } from './format.js';
+import { createIcon, avatarFallback, relicFallback } from './images.js';
 
 const MAIN_SHORT = {
   hpFlat: '生命', atkFlat: '攻击', defFlat: '防御',
@@ -197,7 +198,7 @@ export function renderTopbar() {
     ? (state.data.source === 'demo' ? '示例数据' : fmtTtl(snap.ttl, snap.fetchedAt))
     : '缓存 --');
   setText(els.pillChars, snap ? `${snap.avatars.length} 角色` : '0 角色');
-  setText(els.appVersion, state.adapter?.mode === 'mock' ? 'v1.0 · demo' : 'v1.0');
+  setText(els.appVersion, state.adapter?.mode === 'mock' ? 'v1.1 · demo' : 'v1.1');
 }
 
 /* ------------------------------- 01 数据接入 ------------------------------- */
@@ -256,8 +257,26 @@ export function renderDataCard() {
     } else {
       els.dataStats.appendChild(statChip('', ttlLeft > 0 ? '缓存有效' : '缓存过期', ttlLeft > 0 ? 'ok' : 'warn'));
     }
+    const showcaseCount = Number.isFinite(state.data.showcaseCount) ? state.data.showcaseCount : snap.avatars.length;
+    const libCount = Number(state.charLibStats?.count) || 0;
+    if (libCount > 0 && state.data.source === 'uid') {
+      els.dataStats.appendChild(statChip('展柜', `${showcaseCount} · 本地库 ${libCount}`, 'accent'));
+    } else {
+      els.dataStats.appendChild(statChip('展柜', String(showcaseCount)));
+    }
   } else {
     els.dataStats.hidden = true;
+  }
+
+  // Enka 本地增量角色库
+  const libCount = Number(state.charLibStats?.count) || 0;
+  if (els.charLibRow) {
+    const showLib = libCount > 0;
+    els.charLibRow.hidden = !showLib;
+    if (showLib) {
+      setText(els.charLibInfo, `本地角色库 · ${libCount} 名${state.lastUid ? ` · UID ${state.lastUid}` : ''}`);
+      if (els.btnClearCharLib) els.btnClearCharLib.disabled = false;
+    }
   }
 
   setText(els.dataMetaText, snap
@@ -322,10 +341,102 @@ export function renderProfileCard(options = {}) {
 
   // 值同步（不重建输入控件，避免打断输入）
   syncProfileControls();
+  applyWeightVisibility();
+  renderSetBonusDetected();
   if (els.profileNotes && document.activeElement !== els.profileNotes) {
     els.profileNotes.value = profile.notes || '';
   }
   if (els.archetypeSelect) els.archetypeSelect.value = profile.archetype || 'atkDamage';
+}
+
+/** 只显示权重 > 0 的词条；展开状态存在 UI state，不进 C# 持久化 */
+export function applyWeightVisibility() {
+  const { state, els } = ctx;
+  const profile = currentProfile();
+  const grid = els.weightGrid;
+  if (!grid || !profile) return;
+  const showAll = Boolean(state.ui.showAllWeights);
+  let visible = 0;
+  let total = 0;
+  for (const item of grid.querySelectorAll('.weight-item')) {
+    const input = item.querySelector('[data-profile^="weights."]');
+    if (!input) continue;
+    total += 1;
+    const key = input.dataset.profile.slice('weights.'.length);
+    const value = Number(profile.weights?.[key]) || 0;
+    const focused = document.activeElement === input;
+    const hidden = !showAll && !(value > 0) && !focused;
+    item.classList.toggle('weight-hidden', hidden);
+    if (!hidden) visible += 1;
+  }
+  if (els.btnToggleWeights) {
+    els.btnToggleWeights.textContent = showAll ? '收起（只看 >0）' : `展开全部 ${total || 10} 项`;
+    els.btnToggleWeights.setAttribute('aria-expanded', showAll ? 'true' : 'false');
+  }
+  if (els.weightVisibleHint) {
+    els.weightVisibleHint.textContent = showAll ? `已显示全部 ${total || 10} 项` : `显示 ${visible} 项（权重 > 0）`;
+  }
+}
+
+function formatBonusBuffs(buffs) {
+  if (!buffs || typeof buffs !== 'object') return '';
+  const defs = [
+    ['cr', '暴击率', true], ['cd', '暴击伤害', true], ['atkPct', '攻击力', true],
+    ['hpPct', '生命值', true], ['defPct', '防御力', true], ['em', '元素精通', false],
+    ['er', '元素充能效率', true], ['dmg', '伤害加成', true],
+  ];
+  const parts = [];
+  for (const [key, label, isPct] of defs) {
+    const value = Number(buffs[key]) || 0;
+    if (!value) continue;
+    parts.push(`${label} ${value >= 0 ? '+' : ''}${isPct ? `${(value * 100).toFixed(0)}%` : value.toFixed(0)}`);
+  }
+  return parts.join(' · ');
+}
+
+/** 4 件套检测结果（C5）：引擎未就绪时安静降级为空 */
+export function renderSetBonusDetected() {
+  const { state, els } = ctx;
+  const host = els.setBonusDetected;
+  if (!host) return;
+  clear(host);
+  const avatar = selectedAvatar();
+  const profile = currentProfile();
+  if (!avatar || !profile) return;
+  let result = { enabled: profile.autoSetBonus !== false, detected: [], buffs: {} };
+  try {
+    if (typeof state.adapter?.describeSetBonus === 'function') {
+      const res = state.adapter.describeSetBonus(avatar, profile);
+      if (res && typeof res === 'object') {
+        result = {
+          enabled: res.enabled !== false,
+          detected: Array.isArray(res.detected) ? res.detected : [],
+          buffs: res.buffs || {},
+        };
+      }
+    }
+  } catch (err) {
+    console.warn('[setBonus] describeSetBonus 不可用，已降级', err);
+  }
+  host.classList.toggle('disabled', result.enabled === false);
+  if (!result.detected.length) {
+    const hint = result.enabled === false
+      ? '已关闭自动 4 件套加成'
+      : '未检测到白名单 4 件套（2 件套已含在 Enka 面板）';
+    host.appendChild(el('span', 'set-bonus-empty', hint));
+    return;
+  }
+  for (const item of result.detected) {
+    const line = el('div', 'set-bonus-item');
+    const name = el('b', null, `${item.setName || '套装'} ${item.count || 4}件`);
+    line.appendChild(name);
+    const buffText = item.desc || formatBonusBuffs(item.buffs);
+    line.appendChild(document.createTextNode(buffText ? ` · ${buffText}` : ' · 已计入'));
+    host.appendChild(line);
+  }
+  if (result.enabled === false) {
+    host.appendChild(el('span', 'set-bonus-empty', '开关已关闭，以上加成未计入估值'));
+  }
 }
 
 function renderCharList() {
@@ -341,14 +452,24 @@ function renderCharList() {
     const active = id === String(state.selectedAvatarId);
     chip.classList.toggle('active', active);
     chip.setAttribute('aria-selected', active ? 'true' : 'false');
-    const dot = el('span', 'elem-dot');
-    dot.style.background = elemColor(avatar.element);
-    chip.appendChild(dot);
-    chip.appendChild(el('span', 'char-name', avatar.name || `角色 ${avatar.avatarId}`));
-    chip.appendChild(el('span', 'char-lv', `Lv.${avatar.level || '--'}`));
+    chip.appendChild(createIcon({
+      icon: avatar.icon,
+      fallback: avatarFallback(avatar.element, elemColor(avatar.element)),
+      className: 'avatar-slot',
+      alt: avatar.name || '',
+    }));
+    const textCol = el('span', 'char-text');
+    textCol.appendChild(el('span', 'char-name', avatar.name || `角色 ${avatar.avatarId}`));
+    textCol.appendChild(el('span', 'char-lv', `Lv.${avatar.level || '--'}`));
+    chip.appendChild(textCol);
     chip.title = `${avatar.name} · ${elemLabel(avatar.element)}元素 · Lv.${avatar.level || '--'}`;
     els.charList.appendChild(chip);
   }
+  requestAnimationFrame(() => {
+    if (!els.charList) return;
+    const scrollable = els.charList.scrollHeight > els.charList.clientHeight + 2;
+    els.charList.classList.toggle('no-fade', !scrollable);
+  });
 }
 
 function renderProfileSelect() {
@@ -472,6 +593,10 @@ export function syncProfileControls() {
   for (const node of document.querySelectorAll('[data-profile]')) {
     const path = node.dataset.profile;
     const value = getPath(profile, path);
+    if (node.getAttribute('role') === 'switch') {
+      node.setAttribute('aria-checked', value === false ? 'false' : 'true');
+      continue;
+    }
     if (node.classList.contains('seg-group')) {
       for (const btn of node.querySelectorAll('.seg-btn')) {
         const on = String(btn.dataset.value) === String(value);
@@ -697,12 +822,21 @@ function buildDustRow(row) {
   const line1 = el('div', 'art-line1');
   if (state.snapshot && state.snapshot.avatars.length > 1) {
     const avatarTag = el('span', 'art-avatar');
-    const dot = el('span', 'elem-dot');
-    dot.style.background = elemColor(row.avatar.element);
-    avatarTag.appendChild(dot);
+    avatarTag.appendChild(createIcon({
+      icon: row.avatar.icon,
+      fallback: avatarFallback(row.avatar.element, elemColor(row.avatar.element)),
+      className: 'avatar-slot',
+      alt: row.avatar.name || '',
+    }));
     avatarTag.appendChild(document.createTextNode(row.avatar.name));
     line1.appendChild(avatarTag);
   }
+  line1.appendChild(createIcon({
+    icon: row.piece.icon,
+    fallback: relicFallback(row.piece.setName),
+    className: 'relic-slot',
+    alt: row.piece.setName || '圣遗物',
+  }));
   line1.appendChild(el('span', 'art-set', row.piece.setName || `套装 ${row.piece.setId}`));
   line1.appendChild(el('span', 'art-main-pill', fmtMain(row.piece.mainKey, row.piece.mainValue)));
   line1.appendChild(el('span', 'art-level', `+${row.piece.level ?? 20}`));
@@ -763,9 +897,23 @@ function buildDustRow(row) {
   return rowEl;
 }
 
+function buildPoolHint(analysis) {
+  const hint = analysis?.resin?.poolHint;
+  if (!hint || !hint.message) return null;
+  const box = el('div', 'pool-hint');
+  const iconSpan = el('span', 'pool-hint-icon');
+  iconSpan.innerHTML = iconHtml('alert');
+  box.appendChild(iconSpan);
+  box.appendChild(el('span', 'pool-hint-text', hint.message));
+  return box;
+}
+
 function buildDustDetail({ row, combos, key, selectedCombo, active, best }) {
   const { state } = ctx;
   const detail = el('div', 'art-detail');
+
+  const poolHint = buildPoolHint(active);
+  if (poolHint) detail.appendChild(poolHint);
 
   // 组合对比表
   const block = el('div', 'detail-block');
@@ -819,14 +967,15 @@ function buildDustDetail({ row, combos, key, selectedCombo, active, best }) {
   histBlock.appendChild(histHost);
   detail.appendChild(histBlock);
 
-  // 风险与分位
+  // 风险与分位（风险胶囊与小标题同一行）
   const statBlock = el('div', 'detail-block');
-  const statTitle = el('div', 'detail-title');
-  statTitle.appendChild(el('span', null, '风险与分位'));
-  statTitle.appendChild(el('span', 'detail-note', `样本 40 桶 · 非法概率 ${fmtPct(active?.win?.pInvalid || 0, 1)}`));
+  const statTitle = el('div', 'detail-title risk-title');
+  const statTitleLeft = el('span');
+  statTitleLeft.textContent = '风险与分位';
+  statTitle.appendChild(statTitleLeft);
+  statTitle.appendChild(riskChips(active));
   statBlock.appendChild(statTitle);
   statBlock.appendChild(detailGrid(active, state.rules.objective));
-  statBlock.appendChild(riskChips(active));
   detail.appendChild(statBlock);
 
   if (Array.isArray(active?.warnings) && active.warnings.length) {
@@ -981,8 +1130,8 @@ export function renderSynthCard() {
   if (!entry.results.length) {
     els.synthList.appendChild(emptyState({
       iconName: 'target',
-      title: '没有可求解的组合',
-      desc: '当前主词条池与副词条权重下没有合法组合：请检查权重是否全为 0，或换一个部位。',
+      title: '当前权重配置下没有可枚举的目标词条对',
+      desc: '剪枝后该部位没有「两条权重 > 0」的目标副词条组合：请提高相关副词条权重，或换一个部位 / 主词条池后重新求解。',
       compact: true,
     }));
     return;
@@ -1067,6 +1216,8 @@ function buildSynthRow(item, index) {
 
   if (expanded) {
     const detail = el('div', 'result-detail');
+    const poolHint = buildPoolHint(analysis);
+    if (poolHint) detail.appendChild(poolHint);
     const histBlock = el('div', 'detail-block');
     const titleRow = el('div', 'detail-title');
     titleRow.appendChild(el('span', null, 'V 分布（40 桶精确 PMF）'));
@@ -1075,8 +1226,12 @@ function buildSynthRow(item, index) {
     const host = el('div', 'hist');
     histBlock.appendChild(host);
     detail.appendChild(histBlock);
+    // 风险与分位：风险胶囊与小标题同一行
+    const riskTitle = el('div', 'detail-title risk-title');
+    riskTitle.appendChild(el('span', null, '风险与分位'));
+    riskTitle.appendChild(riskChips(analysis));
+    detail.appendChild(riskTitle);
     detail.appendChild(detailGrid(analysis, state.rules.objective));
-    detail.appendChild(riskChips(analysis));
     rowEl.appendChild(detail);
     queueMicrotask(() => {
       if (host.isConnected) renderHistogram(host, analysis?.hist, { mode: analysis?.mode, threshold: analysis?.oldV });
@@ -1191,14 +1346,17 @@ function buildRankRow(item, index, tab) {
   row.dataset.rankIndex = String(index);
   row.dataset.rankTab = tab;
 
+  row.appendChild(createIcon({
+    icon: avatar?.icon,
+    fallback: avatarFallback(avatar?.element, elemColor(avatar?.element)),
+    className: 'rank-avatar',
+    alt: item.avatarName || avatar?.name || '',
+  }));
   row.appendChild(el('span', 'rank-index', String(index + 1).padStart(2, '0')));
 
   const main = el('div', 'rank-main');
   const line = el('div', 'rank-line');
   const who = el('span', 'rank-who');
-  const dot = el('span', 'elem-dot');
-  dot.style.background = elemColor(avatar?.element);
-  who.appendChild(dot);
   who.appendChild(document.createTextNode(item.avatarName || avatar?.name || '角色'));
   line.appendChild(who);
   line.appendChild(el('span', 'rank-slot', item.slotLabel || fmtSlot(item.slot)));
@@ -1293,6 +1451,14 @@ export function fillSettingsModalInfo() {
     const tag = state.adapter?.mode === 'real' ? '真实引擎（ui/js/engine）' : '内置演示引擎（ui/js/mock）';
     engine.textContent = tag;
   }
+  const libInfo = modal.querySelector('#setCharLibInfo');
+  if (libInfo) {
+    const count = Number(state.charLibStats?.count) || 0;
+    setText(libInfo, `${count} 名`);
+    libInfo.title = count > 0 ? '本地增量角色库：拉取过的角色会按 UID 合并保存' : '暂无本地角色库';
+  }
+  const clearLibBtn = modal.querySelector('#btnClearCharLibModal');
+  if (clearLibBtn) clearLibBtn.disabled = (Number(state.charLibStats?.count) || 0) === 0;
   syncRuleControls();
 }
 

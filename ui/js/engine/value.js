@@ -7,7 +7,7 @@
 import {
   SUBSTATS, SUBSTAT_BY_KEY, MAIN_DEFS, SUBSTAT_PANEL, THRESHOLD_STATS, DUST_TIERS,
   ELEMENTS, normalizeElement, elementDmgKey, STAT_LABELS, DEFAULT_RULES, ARCHETYPE_KEYS,
-  MAIN_DROP_WEIGHTS, SLOTS, SLOT_DEFS, DMG_KEYS,
+  MAIN_DROP_WEIGHTS, SLOTS, SLOT_DEFS, DMG_KEYS, SET_BONUS_WHITELIST, SET_BONUS_BY_SET_ID,
 } from './constants.js';
 import { convolveMany, convolveDist } from './pmf.js';
 
@@ -461,6 +461,50 @@ export function makeAScorer(ctx, slot, mainKey, mainValue) {
 }
 
 /**
+ * 4 件套实战加成检测（迭代 2 §B2）。纯函数，不建 ctx。
+ * 只做白名单 4 件套（同 setNameTextMapHash ≥ 4 件），2 件套已含在 Enka 面板中不重复计。
+ * @returns {{enabled:boolean, detected:Array, buffs:object}}
+ */
+export function describeSetBonus(avatar, profile) {
+  const enabled = !(profile && profile.autoSetBonus === false);
+  const detected = [];
+  const buffs = {};
+  if (!enabled || !avatar || typeof avatar !== 'object' || !avatar.artifacts) {
+    return { enabled, detected, buffs };
+  }
+  // 优先按 setId 匹配（Enka 6.x 的 setNameTextMapHash 与旧数据不同）；
+  // setId 不在白名单时回退按 setNameTextMapHash 匹配（兼容旧快照/演示数据）。
+  const counts = new Map(); // 白名单 hash -> 件数
+  for (const slot of SLOTS) {
+    const piece = avatar.artifacts[slot];
+    if (!piece) continue;
+    const bySetId = piece.setId != null ? SET_BONUS_BY_SET_ID[piece.setId] : null;
+    const byHash = piece.setNameHash != null && SET_BONUS_WHITELIST[String(piece.setNameHash)]
+      ? String(piece.setNameHash)
+      : null;
+    const hash = bySetId || byHash;
+    if (!hash) continue;
+    counts.set(hash, (counts.get(hash) || 0) + 1);
+  }
+  for (const [hash, count] of counts) {
+    if (count < 4) continue;
+    const wl = SET_BONUS_WHITELIST[hash];
+    if (!wl) continue;
+    detected.push({
+      setNameHash: hash,
+      setName: wl.name,
+      count,
+      buffs: { ...wl.buffs },
+      desc: wl.desc,
+    });
+    for (const [key, value] of Object.entries(wl.buffs)) {
+      buffs[key] = (buffs[key] || 0) + value;
+    }
+  }
+  return { enabled, detected, buffs };
+}
+
+/**
  * 构建 ctx。
  * @param {object} store buildStaticStore 结果
  * @param {object} opts { snapshot, avatar, profile(已归一), rules }
@@ -499,7 +543,13 @@ export function buildContext(store, { snapshot, avatar, profile, rules }) {
   for (const slot of SLOTS) {
     basePanels[slot] = subtractPanels(panel, contributions[slot]);
   }
-  const buffsPanel = buffsToPanel(profile.buffs || {}, white);
+  // 外置拐 = 手填 profile.buffs + 自动白名单 4 件套（同 key 相加；profile.buffs 本身不改）
+  const setBonus = describeSetBonus(avatar, profile);
+  const effectiveBuffs = { ...(profile.buffs || {}) };
+  for (const [key, value] of Object.entries(setBonus.buffs)) {
+    effectiveBuffs[key] = num(effectiveBuffs[key]) + value;
+  }
+  const buffsPanel = buffsToPanel(effectiveBuffs, white);
   const panelWithBuffs = addPanels(panel, buffsPanel);
 
   const ctx = {
@@ -520,6 +570,8 @@ export function buildContext(store, { snapshot, avatar, profile, rules }) {
     basePanels,
     buffsPanel,
     panelWithBuffs,
+    setBonus,
+    effectiveBuffs,
     dCalc: makeDCalculator(profile, normalizedRules),
     oldD: 0,
     oldA: {},

@@ -231,6 +231,15 @@ const MOCK_SETS = {
   15042: '饰金之梦',
 };
 
+/** 4 件套白名单 hash（迭代 2 §B2），mock 只收冰风用来演示 detected */
+const MOCK_SET_HASHES = {
+  14001: '1959650699',
+};
+
+export const MOCK_SET_BONUS_WHITELIST = {
+  '1959650699': { name: '冰风迷途的勇士', buffs: { cr: 0.2 }, desc: '暴击率 +20%' },
+};
+
 const MOCK_CHARS = {
   10000002: { name: '神里绫华', element: 'Ice', weapon: 'WEAPON_SWORD_ONE_HAND', rarity: 5 },
   10000046: { name: '胡桃', element: 'Fire', weapon: 'WEAPON_POLE', rarity: 5 },
@@ -429,6 +438,7 @@ function piece(slot, setId, mainKey, subs, options = {}) {
     slot,
     setId,
     setName: MOCK_SETS[setId] || `套装 ${setId}`,
+    setNameHash: MOCK_SET_HASHES[setId] || null,
     itemId: itemIdSeq,
     icon: `UI_RelicIcon_${setId}_${SLOTS.indexOf(slot) + 1}`,
     rarity: 5,
@@ -474,6 +484,7 @@ function makeAvatar(config) {
   return {
     avatarId: config.avatarId,
     name: config.name,
+    icon: config.icon || null,
     element,
     elementLabel: elemDef.label,
     weaponType: config.weaponType,
@@ -504,6 +515,7 @@ function makeAvatar(config) {
 function buildSnapshotAvatars() {
   const ayaka = makeAvatar({
     avatarId: 10000002,
+    icon: 'UI_AvatarIcon_Ayaka',
     name: '神里绫华',
     element: 'Ice',
     weaponType: 'WEAPON_SWORD_ONE_HAND',
@@ -523,6 +535,7 @@ function buildSnapshotAvatars() {
 
   const hutao = makeAvatar({
     avatarId: 10000046,
+    icon: 'UI_AvatarIcon_Hutao',
     name: '胡桃',
     element: 'Fire',
     weaponType: 'WEAPON_POLE',
@@ -542,6 +555,7 @@ function buildSnapshotAvatars() {
 
   const zhongli = makeAvatar({
     avatarId: 10000030,
+    icon: 'UI_AvatarIcon_Zhongli',
     name: '钟离',
     element: 'Rock',
     weaponType: 'WEAPON_POLE',
@@ -561,6 +575,7 @@ function buildSnapshotAvatars() {
 
   const nahida = makeAvatar({
     avatarId: 10000073,
+    icon: 'UI_AvatarIcon_Nahida',
     name: '纳西妲',
     element: 'Grass',
     weaponType: 'WEAPON_CATALYST',

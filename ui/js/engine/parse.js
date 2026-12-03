@@ -201,7 +201,9 @@ export function parsePiece(reliquary, flat, opts = {}) {
   // 展示值交叉校验
   if (mainKey && mainFlat.statValue != null && mainValue != null) {
     const shown = mainDef.pct ? Number(mainFlat.statValue) / 100 : Number(mainFlat.statValue);
-    if (Number.isFinite(shown) && Math.abs(shown - mainValue) > 2e-3) {
+    // 展示精度：百分比主词条 1 位小数（0.1%），固定值/精通类主词条按整数展示（±0.5）
+    const tol = mainDef.pct ? 0.00051 : 0.51;
+    if (Number.isFinite(shown) && Math.abs(shown - mainValue) > tol) {
       warnings.push(`主词条展示值与表值不一致（展示 ${mainFlat.statValue}，表值 ${mainValue}）`);
     }
   }
@@ -331,6 +333,7 @@ export function parsePiece(reliquary, flat, opts = {}) {
     slot,
     setId,
     setName,
+    setNameHash: fl.setNameTextMapHash != null ? String(fl.setNameTextMapHash) : null,
     itemId,
     icon,
     rarity,
@@ -472,6 +475,7 @@ function parseAvatar(rawAvatar, store) {
     level,
     constellation,
     friendship,
+    icon: info.icon != null ? String(info.icon) : null,
     fightProps,
     base,
     panel,

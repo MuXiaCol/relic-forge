@@ -1083,15 +1083,16 @@ test('审计 13：异常输入不崩溃、给中文提示', { skip: ENGINE_SKIP 
       }
     }
   }
-  // 全零权重 profile：霜组合全部被剪枝 → 返回 combos=[] + best=null，不抛
+  // 全零权重 profile：迭代 2 起目标词条池有兜底，霜组合应仍有候选（非空）且记录剪枝数
   {
     const zeroWeights = {};
     for (const key of ref.SUBSTAT_KEYS) zeroWeights[key] = 0;
     const zeroProfile = engine.normalizeProfile(avatar, { ...profile, weights: zeroWeights });
     const zeroCtx = engine.createContext({ snapshot, avatar, profile: zeroProfile, rules });
     const r = engine.analyzeSynthSlot(zeroCtx, 'sands');
-    if (!Array.isArray(r.combos) || r.combos.length !== 0) problems.push(`全零权重霜组合应被剪枝，实际 ${r.combos && r.combos.length}`);
-    if (r.best !== null) problems.push('全零权重霜 best 应为 null');
+    if (!Array.isArray(r.combos) || r.combos.length === 0) problems.push(`全零权重霜组合兜底后应非空，实际 ${r.combos && r.combos.length}`);
+    if (!r.best) problems.push('全零权重霜 best 不应为 null（兜底目标词条）');
+    if (!(r.prunedCount > 0)) problems.push(`全零权重剪枝数应 >0，实际 ${r.prunedCount}`);
   }
   // NaN 权重：normalizeProfile 应清洗为有限值，不产生 NaN 面板
   {

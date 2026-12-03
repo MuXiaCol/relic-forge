@@ -148,6 +148,7 @@ function analyzeDustOption(ctx, piece, idxA, idxB) {
     resinCurve: curve,
     warnings: [],
   });
+  attachPoolHint(analysis, curve, piece.mainKey);
   return analysis;
 }
 
@@ -249,18 +250,44 @@ function synthPool(targets, mainPropId) {
   );
 }
 
-function synthPairProb(pool) {
+/**
+ * 无放回加权抽 2 条副词条，并把「取值不影响估值」的废词条聚合为桶（迭代 2 §B4-2）。
+ * 分组键只看相关词条的身份；同角色内相关词条最多 4~5 个，分组数远小于 C(8,2)=28。
+ * @returns {Array<{keys:[string|null,string|null], p:number}>}
+ */
+function synthPairGroups(pool, isRelevant) {
   const W = pool.reduce((a, b) => a + b.weight, 0);
-  const out = [];
+  const groups = new Map();
+  const add = (sig, keys, p) => {
+    let g = groups.get(sig);
+    if (!g) {
+      g = { keys, p: 0 };
+      groups.set(sig, g);
+    }
+    g.p += p;
+  };
   for (let i = 0; i < pool.length; i++) {
     for (let j = i + 1; j < pool.length; j++) {
       const a = pool[i];
       const b = pool[j];
       const p = (a.weight / W) * (b.weight / (W - a.weight)) + (b.weight / W) * (a.weight / (W - b.weight));
-      out.push({ a: a.key, b: b.key, p });
+      const ra = isRelevant(a.key);
+      const rb = isRelevant(b.key);
+      if (!ra && !rb) add('none', [null, null], p);
+      else if (ra && !rb) add('one:' + a.key, [a.key, null], p);
+      else if (!ra && rb) add('one:' + b.key, [b.key, null], p);
+      else {
+        const pair = a.key < b.key ? [a.key, b.key] : [b.key, a.key];
+        add('two:' + pair[0] + '+' + pair[1], pair, p);
+      }
     }
   }
-  return out;
+  return Array.from(groups.values());
+}
+
+/** 聚合桶占位词条：不进入任何估值维度，只消耗计数槽位。 */
+function dummyStat() {
+  return { key: '__none__', dim: '__none__', factor: 0, offset: 0, extraDraws: 1, max: 0, tiers: null };
 }
 
 function validateSynthArgs(ctx, slot, mainKey, targets) {
@@ -289,24 +316,49 @@ function mainWeightOf(slot, mainKey, accepted) {
   return sum > 0 ? raw / sum : 0;
 }
 
+/** 目标词条池：权重 > 0 的前 4 名（不足按实际数量；迭代 2 §B4-3）。 */
+function rankedTargetPool(ctx) {
+  return SUBSTAT_KEYS
+    .filter((k) => targetWeight(ctx.profile, k) > 0)
+    .sort((a, b) => {
+      const dw = targetWeight(ctx.profile, b) - targetWeight(ctx.profile, a);
+      if (Math.abs(dw) > 1e-12) return dw;
+      return SUBSTAT_KEYS.indexOf(a) - SUBSTAT_KEYS.indexOf(b);
+    })
+    .slice(0, 4);
+}
+
+/** 兜底目标池：按副词条默认权重从高到低（用于正权重词条不足的情况）。 */
+const FALLBACK_TARGET_POOL = SUBSTATS
+  .slice()
+  .sort((a, b) => (b.weight - a.weight) || (SUBSTAT_KEYS.indexOf(a.key) - SUBSTAT_KEYS.indexOf(b.key)))
+  .map((s) => s.key);
+
 function internalSynthCombos(ctx, slot) {
   const accepted = acceptedMains(ctx, slot);
   const combos = [];
   let prunedCount = 0;
+  const targetPool = rankedTargetPool(ctx);
   for (const mainKey of accepted) {
     const mainPropId = MAIN_DEFS[mainKey].propId;
-    const avail = SUBSTAT_KEYS.filter((k) => SUBSTAT_BY_KEY[k].propId !== mainPropId);
+    const allAvail = SUBSTAT_KEYS.filter((k) => SUBSTAT_BY_KEY[k].propId !== mainPropId);
+    let avail = targetPool.filter((k) => SUBSTAT_BY_KEY[k].propId !== mainPropId);
+    // 兜底：若该主词条下可用目标不足 2 个（正权重词条太少 / 主词条占了其一），
+    // 用默认权重池补足到最多 4 个，保证每个合法主词条至少有一个目标词条对。
+    if (avail.length < 2) {
+      const extra = FALLBACK_TARGET_POOL
+        .filter((k) => SUBSTAT_BY_KEY[k].propId !== mainPropId && !avail.includes(k));
+      avail = avail.concat(extra.slice(0, Math.max(2, 4 - avail.length)));
+    }
     const weight = mainWeightOf(slot, mainKey, accepted);
+    const before = combos.length;
     for (let i = 0; i < avail.length; i++) {
       for (let j = i + 1; j < avail.length; j++) {
-        const targets = [avail[i], avail[j]];
-        if (targetWeight(ctx.profile, targets[0]) <= 0 && targetWeight(ctx.profile, targets[1]) <= 0) {
-          prunedCount += 1;
-          continue;
-        }
-        combos.push({ mainKey, targets, mainWeight: weight, legal: true });
+        combos.push({ mainKey, targets: [avail[i], avail[j]], mainWeight: weight, legal: true });
       }
     }
+    const possible = (allAvail.length * (allAvail.length - 1)) / 2;
+    prunedCount += possible - (combos.length - before);
   }
   return { combos, prunedCount };
 }
@@ -318,30 +370,45 @@ export function analyzeSynthCombo(ctx, slot, mainKey, targets) {
   validateSynthArgs(ctx, slot, mainKey, targets);
   const mode = MODE(ctx);
   const rules = ctx.rules;
+  const cacheKey = `synth:${slot}:${mainKey}:${targets.join('+')}:${mode}`;
+  const cached = ctx.cache.get(cacheKey);
+  if (cached) return cached;
   const k = 2; // 祝圣之霜固定 k=2 保底
   const cost = SLOT_DEFS[slot].synthCost;
   const oldV = mode === 'B' ? 1 : (ctx.oldA[slot] || 0);
-  const acc = createAccumulator({ oldV, mode });
+  // 迭代 2 §B4-1：霜分析 PMF 分箱（Mode A 0.05 / Mode B 0.001），PMF 之外指标仍用未分箱 V 统计
+  const bin = mode === 'A' ? 0.05 : 0.001;
+  const acc = createAccumulator({ oldV, mode, bin });
   const mainDef = MAIN_DEFS[mainKey];
   const mainValue = mainstatValue(ctx.staticData, 5, 20, mainDef.propId) ?? 0;
   const targetTuple = [targets[0], targets[1]];
   const pool = synthPool(targetTuple, mainDef.propId);
-  const pairs = synthPairProb(pool);
   const p4 = rules.initial4Prob;
   const modes = [];
   if (p4 > 0) modes.push({ N: 5, p: p4 });
   if (p4 < 1) modes.push({ N: 4, p: 1 - p4 });
 
   let scorerA = null;
-  if (mode === 'A') scorerA = makeAScorer(ctx, slot, mainKey, mainValue);
+  let evaluator = null;
+  let isRelevant;
+  if (mode === 'B') {
+    evaluator = compileBEvaluator(ctx, slot, mainKey, mainValue, pool.map((x) => x.key));
+    isRelevant = (key) => evaluator.dims.includes(dimOf(key))
+      || key === 'cr' // 保留暴击率倒退风险口径
+      || (key === 'er' && ctx.profile.erMin > 0); // 保留充能底线合法性
+  } else {
+    scorerA = makeAScorer(ctx, slot, mainKey, mainValue);
+    isRelevant = (key) => scorerA.perUnit[key] > 0 || (key === 'er' && ctx.profile.erMin > 0);
+  }
+  const groups = synthPairGroups(pool, isRelevant);
 
-  for (const pair of pairs) {
-    if (!(pair.p > 0)) continue;
-    const keys = [targetTuple[0], targetTuple[1], pair.a, pair.b];
-    const variedKeys = keys;
+  for (const group of groups) {
+    if (!(group.p > 0)) continue;
+    const sampled = group.keys; // 可能含 null（聚合桶）
+    const keys = [targetTuple[0], targetTuple[1], sampled[0], sampled[1]];
     if (mode === 'B') {
-      const evaluator = compileBEvaluator(ctx, slot, mainKey, mainValue, variedKeys);
       const stats = keys.map((key) => {
+        if (!key) return dummyStat();
         const spec = statSpec(ctx, key, 0, 1);
         spec.dim = dimOf(key);
         return spec;
@@ -355,7 +422,7 @@ export function analyzeSynthCombo(ctx, slot, mainKey, targets) {
       for (const m of modes) {
         const branches = dustBranches(m.N, k).map((b) => ({
           counts: b.counts,
-          p: b.p * pair.p * m.p,
+          p: b.p * group.p * m.p,
         }));
         buildBranchedPMF({
           stats, branches, dims: evaluator.dims, evaluate: evaluator.evaluate,
@@ -363,17 +430,20 @@ export function analyzeSynthCombo(ctx, slot, mainKey, targets) {
         });
       }
     } else {
-      const stats = keys.map((key) => ({
-        key, max: SUBSTAT_BY_KEY[key].max, initial: 0, extraDraws: 1,
-        tiers: statTierValues(ctx.staticData, key),
-      }));
+      const stats = keys.map((key) => {
+        if (!key) return dummyStat();
+        return {
+          key, max: SUBSTAT_BY_KEY[key].max, initial: 0, extraDraws: 1,
+          tiers: statTierValues(ctx.staticData, key),
+        };
+      });
       const erIndex = keys.indexOf('er');
       const crIndex = keys.indexOf('cr');
       const oldCrScore = ctx.oldACr[slot] || 0;
       for (const m of modes) {
         const branches = dustBranches(m.N, k).map((b) => ({
           counts: b.counts,
-          p: b.p * pair.p * m.p,
+          p: b.p * group.p * m.p,
         }));
         buildAdditivePMF({
           stats,
@@ -396,7 +466,7 @@ export function analyzeSynthCombo(ctx, slot, mainKey, targets) {
   }
 
   const curve = makeResinCurve(ctx, slot);
-  return finalizeAnalysis({
+  const analysis = finalizeAnalysis({
     kind: 'synth',
     mode,
     slot,
@@ -412,6 +482,48 @@ export function analyzeSynthCombo(ctx, slot, mainKey, targets) {
     resinCurve: curve,
     warnings: [],
   });
+  attachPoolHint(analysis, curve, mainKey);
+  ctx.cache.set(cacheKey, analysis);
+  return analysis;
+}
+
+/**
+ * 主词条「碾压」提示（迭代 2 §B3，只做诊断，不改 S(v)/R(v) 公式）。
+ * 多主词条池里其他主词条在期望落点的尾概率显著高于当前主词条时给出提示。
+ */
+function attachPoolHint(analysis, curve, currentMainKey) {
+  if (!analysis || !analysis.resin) return;
+  analysis.resin.poolHint = null;
+  const perMain = curve && curve.perMain;
+  if (!perMain || perMain.length <= 1 || !currentMainKey) return;
+  const vTarget = analysis.oldV + analysis.delta.ePositive;
+  const S = curve.at(vTarget).S;
+  if (!(S > 0)) return;
+  let currentShare = 0;
+  let otherSum = 0;
+  let bestOther = null;
+  for (const entry of perMain) {
+    const c = entry.weight * entry.tail(vTarget);
+    if (entry.mainKey === currentMainKey) currentShare = c;
+    else {
+      otherSum += c;
+      if (!bestOther || c > bestOther.c) bestOther = { ...entry, c };
+    }
+  }
+  if (!bestOther) return;
+  if (!(otherSum > 2 * currentShare)) return;
+  if (!(otherSum >= 0.5 * S)) return;
+  const otherLabel = MAIN_DEFS[bestOther.mainKey]?.label || bestOther.mainKey;
+  const curLabel = MAIN_DEFS[currentMainKey]?.label || currentMainKey;
+  analysis.resin.poolHint = {
+    message: `当前模型认为换【${otherLabel}】收益更高，已拉低省树脂；若需同主词条对比，请在左侧取消勾选其他主词条`,
+    otherMainKey: bestOther.mainKey,
+    otherMainLabel: otherLabel,
+    currentMainKey,
+    currentMainLabel: curLabel,
+    otherShare: otherSum / S,
+    currentShare: currentShare / S,
+  };
 }
 
 /** 列出该槽位可行的（主词条 × 目标词条对）组合。 */

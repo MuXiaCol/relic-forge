@@ -271,6 +271,62 @@ export function elementDmgKey(element) {
   return e ? e.dmgKey : null;
 }
 
+/**
+ * 4 件套实战加成白名单（按 Enka `flat.setNameTextMapHash` 索引，迭代 2 §B2）。
+ * 只填外置 buffs；2 件套已包含在 Enka 面板中，绝不重复计。
+ */
+export const SET_BONUS_WHITELIST = {
+  '730759547': {
+    setId: 15031,
+    name: '逐影猎人',
+    buffs: { cr: 0.36 },
+    desc: '4件套：生命值提升/降低时暴击率 +12%/层（按满层 3 层共 +36% 计）',
+  },
+  '1605751859': {
+    setId: 15041,
+    name: '穹境示现之夜',
+    buffs: { cr: 0.30 },
+    desc: '4件套：暴击率 +30%',
+  },
+  '2725855635': {
+    setId: 15038,
+    name: '黑曜秘典',
+    buffs: { cr: 0.40 },
+    desc: '4件套：暴击率 +40%',
+  },
+  '1959650699': {
+    setId: 14001,
+    name: '冰风迷途的勇士',
+    buffs: { cr: 0.20 },
+    desc: '4件套：攻击冻结/冰附着敌人时暴击率 +20%',
+  },
+  '797656147': {
+    setId: 15021,
+    name: '华馆梦醒形骸记',
+    buffs: { defPct: 0.24 },
+    desc: '4件套：防御力 +24%（岩伤等其余效果不计）',
+  },
+  '1931332699': {
+    setId: 15023,
+    name: '辰砂往生录',
+    buffs: { atkPct: 0.48 },
+    desc: '4件套：攻击力 +48%',
+  },
+  '1048849443': {
+    setId: 15048,
+    name: '炉火融炼之心',
+    buffs: { atkPct: 0.12 },
+    desc: '4件套：攻击力 +12%',
+  },
+};
+
+/** setNameId → 白名单 hash 反查（Enka 6.x 的 setNameTextMapHash 有更新，用 setId 兜底匹配）。 */
+export const SET_BONUS_BY_SET_ID = Object.fromEntries(
+  Object.entries(SET_BONUS_WHITELIST)
+    .filter(([, v]) => v.setId != null)
+    .map(([hash, v]) => [v.setId, hash])
+);
+
 /** 完整常量对象（`import { constants }` 用）。 */
 export const constants = {
   SUBSTATS,
@@ -295,4 +351,6 @@ export const constants = {
   STAT_LABELS,
   THRESHOLD_STATS,
   SUBSTAT_PANEL,
+  SET_BONUS_WHITELIST,
+  SET_BONUS_BY_SET_ID,
 };

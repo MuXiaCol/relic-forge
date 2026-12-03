@@ -3123,6 +3123,80 @@
           "notes": "通用攻击双暴预设，可用引擎反推（demo 角色）"
         }
       ]
+    },
+    "10000122": {
+      "name": "奈芙尔",
+      "profiles": [
+        {
+          "name": "精通主 C",
+          "archetype": "emHybrid",
+          "mode": "B",
+          "element": "Grass",
+          "scalingStat": "em",
+          "weights": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0.3,
+            "atkPct": 0.4,
+            "defFlat": 0,
+            "defPct": 0,
+            "em": 1,
+            "er": 0.2,
+            "cr": 1,
+            "cd": 1
+          },
+          "mains": {
+            "flower": [
+              "hpFlat"
+            ],
+            "plume": [
+              "atkFlat"
+            ],
+            "sands": [
+              "em"
+            ],
+            "goblet": [
+              "em"
+            ],
+            "circlet": [
+              "cr",
+              "cd"
+            ]
+          },
+          "buffs": {
+            "hpFlat": 0,
+            "hpPct": 0,
+            "atkFlat": 0,
+            "atkPct": 0,
+            "defFlat": 0,
+            "defPct": 0,
+            "cr": 0,
+            "cd": 0,
+            "em": 0,
+            "er": 0,
+            "dmg": 0,
+            "heal": 0
+          },
+          "erMin": 0,
+          "thresholds": [],
+          "emCurve": {
+            "coef": 2.78,
+            "base": 1400
+          },
+          "supportWeights": {
+            "hp": 0,
+            "atk": 0,
+            "def": 0,
+            "em": 0,
+            "er": 0,
+            "cr": 0,
+            "cd": 0,
+            "heal": 0,
+            "dmg": 0
+          },
+          "notes": "精通杯/精通沙：空之杯有效主词条只勾选精通；具体机制以实装为准"
+        }
+      ]
     }
   }
 }

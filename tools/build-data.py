@@ -34,6 +34,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
@@ -96,6 +97,9 @@ BUFF_KEYS = ("hpFlat", "hpPct", "atkFlat", "atkPct", "defFlat", "defPct", "cr", 
 SUPPORT_WEIGHT_KEYS = ("hp", "atk", "def", "em", "er", "cr", "cd", "heal", "dmg")
 ARCHETYPES = ("atkDamage", "hpDamage", "defDamage", "emHybrid", "emTransform", "support")
 QUALITY_RARITY = {"QUALITY_ORANGE": 5, "QUALITY_ORANGE_SP": 5, "QUALITY_PURPLE": 4}
+# 迭代 2 §A1：chars.json 头像 icon 名（Enka UI 图片名，不含路径/.png）
+AVATAR_ICON_RE = re.compile(r"^UI_AvatarIcon_[A-Za-z0-9_]+$")
+AVATAR_ELEMENTS = ("Ice", "Wind", "Fire", "Water", "Electric", "Rock", "Grass", "None")
 
 ERRORS: list[str] = []
 
@@ -264,6 +268,22 @@ def build_sets(relics: dict, zh: dict) -> dict[str, str]:
 
 # ----------------------------------------------------------------- build: chars
 
+def derive_avatar_icon(side_icon_name) -> str | None:
+    """Enka SideIconName（/ui/UI_AvatarIcon_Side_Nefer.png）-> 头像 icon 名。
+
+    规则（迭代 2 §A1）：取 basename、去 .png、把 ``UI_AvatarIcon_Side_`` 前缀换成
+    ``UI_AvatarIcon_``；缺失/为空时返回 None（写出 JSON 时为 null）。
+    """
+    if not isinstance(side_icon_name, str) or not side_icon_name.strip():
+        return None
+    basename = side_icon_name.strip().rsplit("/", 1)[-1]
+    if basename.endswith(".png"):
+        basename = basename[: -len(".png")]
+    if basename.startswith("UI_AvatarIcon_Side_"):
+        basename = "UI_AvatarIcon_" + basename[len("UI_AvatarIcon_Side_"):]
+    return basename or None
+
+
 def build_chars(avatars: dict, zh: dict) -> dict[str, dict[str, object]]:
     variants: dict[str, list] = defaultdict(list)
     for key, rec in avatars.items():
@@ -277,6 +297,7 @@ def build_chars(avatars: dict, zh: dict) -> dict[str, dict[str, object]]:
         element = rec.get("Element")
         weapon = rec.get("WeaponType")
         rarity = QUALITY_RARITY.get(rec.get("QualityType"))
+        icon = derive_avatar_icon(rec.get("SideIconName"))
         # 旅行者基础条目没有 WeaponType，用 -xxx 元素变体里的武器类型兜底
         if not weapon:
             for variant in variants.get(avatar_id, []):
@@ -289,7 +310,7 @@ def build_chars(avatars: dict, zh: dict) -> dict[str, dict[str, object]]:
         if element is None or rarity is None:
             fail(f"chars {avatar_id} 缺少 Element/QualityType: element={element!r} quality={rec.get('QualityType')!r}")
             continue
-        out[avatar_id] = {"name": name, "element": element, "weapon": weapon, "rarity": rarity}
+        out[avatar_id] = {"name": name, "element": element, "weapon": weapon, "rarity": rarity, "icon": icon}
 
     rarity_counts = Counter(v["rarity"] for v in out.values())
     element_counts = Counter(v["element"] for v in out.values())
@@ -298,6 +319,18 @@ def build_chars(avatars: dict, zh: dict) -> dict[str, dict[str, object]]:
     travelers = [aid for aid, rec in out.items() if rec["element"] == "None"]
     if travelers:
         ok(f"chars: 无元素占位条目 {travelers}（旅行者基础 id，element=None 保留原值）")
+
+    # 迭代 2 §A1：icon 校验（null 允许；非 null 必须匹配 UI_AvatarIcon_* 格式）
+    icons = {aid: rec["icon"] for aid, rec in out.items()}
+    bad_icons = [(aid, icon) for aid, icon in icons.items() if icon is not None and not AVATAR_ICON_RE.match(icon)]
+    if bad_icons:
+        fail(f"chars icon 格式非法（应为 null 或 ^UI_AvatarIcon_[A-Za-z0-9_]+$）: {bad_icons}")
+    non_null = sum(1 for icon in icons.values() if icon)
+    missing_icon = [aid for aid, icon in icons.items() if not icon]
+    ok(f"chars: icon {non_null}/{len(out)} 个非空，示例 10000002 -> {icons.get('10000002')!r}、"
+       f"10000122 -> {icons.get('10000122')!r}")
+    if missing_icon:
+        print(f"  [warn] chars: {len(missing_icon)} 个角色缺少 SideIconName，icon 写 null: {missing_icon}")
     return out
 
 
@@ -367,6 +400,12 @@ def validate_presets(presets: dict, chars: dict) -> None:
             archetype_seen[archetype] += 1
             if prof.get("mode") not in ("A", "B"):
                 fail(f"{where} mode 应为 A/B，实际 {prof.get('mode')!r}")
+            profile_element = prof.get("element")
+            if profile_element is not None:
+                if profile_element not in AVATAR_ELEMENTS:
+                    fail(f"{where} element 非法: {profile_element!r}")
+                elif profile_element != chars[avatar_id]["element"]:
+                    fail(f"{where} element {profile_element!r} 与 chars.json {chars[avatar_id]['element']!r} 不一致")
             weights = prof.get("weights")
             if not isinstance(weights, dict) or set(weights) != set(SUBSTAT_KEYS):
                 fail(f"{where} weights 应恰好包含 10 个副词条 key")
@@ -412,17 +451,24 @@ def validate_presets(presets: dict, chars: dict) -> None:
                     for field in ("T", "wPre", "wPost"):
                         if not isinstance(th.get(field), (int, float)):
                             fail(f"{where} threshold.{field} 非数字")
-            if archetype == "support":
-                sw = prof.get("supportWeights")
-                if not isinstance(sw, dict):
-                    fail(f"{where} support 流派缺少 supportWeights")
-                else:
-                    unknown = sorted(set(sw) - set(SUPPORT_WEIGHT_KEYS))
-                    if unknown:
-                        fail(f"{where} supportWeights 含未知 key {unknown}")
-                    for key, value in sw.items():
-                        if not isinstance(value, (int, float)) or not (0 <= value <= 1):
-                            fail(f"{where} supportWeights.{key}={value!r} 不在 0~1")
+            em_curve = prof.get("emCurve")
+            if em_curve is not None:
+                curve_ok = isinstance(em_curve, dict) and all(
+                    isinstance(em_curve.get(key), (int, float)) and em_curve[key] > 0
+                    for key in ("coef", "base")
+                )
+                if not curve_ok:
+                    fail(f"{where} emCurve 应为 {{coef, base}} 且均为正数: {em_curve!r}")
+            support_weights = prof.get("supportWeights")
+            if archetype == "support" and not isinstance(support_weights, dict):
+                fail(f"{where} support 流派缺少 supportWeights")
+            elif isinstance(support_weights, dict):
+                unknown = sorted(set(support_weights) - set(SUPPORT_WEIGHT_KEYS))
+                if unknown:
+                    fail(f"{where} supportWeights 含未知 key {unknown}")
+                for key, value in support_weights.items():
+                    if not isinstance(value, (int, float)) or not (0 <= value <= 1):
+                        fail(f"{where} supportWeights.{key}={value!r} 不在 0~1")
             if archetype == "emHybrid" and prof.get("scalingStat") not in ("atk", "hp", "def", "em"):
                 fail(f"{where} emHybrid 缺少合法 scalingStat（atk/hp/def/em）")
             if archetype in ("atkDamage", "hpDamage", "defDamage", "emHybrid"):

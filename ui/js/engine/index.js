@@ -7,7 +7,7 @@
 
 import { constants } from './constants.js';
 import { buildStaticStore, parseSnapshot } from './parse.js';
-import { buildContext, evaluatePiece } from './value.js';
+import { buildContext, evaluatePiece, describeSetBonus } from './value.js';
 import { histogram } from './metrics.js';
 import { makeResinCurve } from './resin.js';
 import {
@@ -59,6 +59,10 @@ export function createEngine(staticData = {}) {
     /** 单件圣遗物估值 */
     evaluatePiece(ctx, piece) {
       return evaluatePiece(ctx, piece);
+    },
+    /** 4 件套白名单自动加成检测（纯函数，供 UI 展示/开关） */
+    describeSetBonus(avatar, profile) {
+      return describeSetBonus(avatar, profile);
     },
     /** 单件启圣之尘寻优（6 组合，返回带 combos 的 best） */
     analyzeDustPiece(ctx, piece) {

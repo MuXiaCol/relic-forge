@@ -354,10 +354,13 @@ export function dropBranches(N, kRelevant) {
 
 /**
  * 通用离散累加器：把 (V, p, ok, crDown, erBreak) 累加为 PMF + 胜率/期望/风险。
- * pmf 的 key 用 6 位小数（Math.round(V*1e6)）。
+ * @param {object} opts
+ * @param {number} [opts.bin=0] PMF 固定步长归桶（迭代 2 §B4）：key = round(V/bin)，输出还原 key*bin；
+ *        0（默认）保持 6 位小数精确聚合（启圣之尘用）。
  */
-export function createAccumulator({ oldV = 1, mode = 'B' } = {}) {
-  // 开放寻址哈希表（整数 key = round(V*1e6)），比 Map 快数倍；A 模式单模板可能累加上百万状态。
+export function createAccumulator({ oldV = 1, mode = 'B', bin = 0 } = {}) {
+  const step = bin > 0 ? bin : 1e-6;
+  // 开放寻址哈希表（整数 key = round(V/step)），比 Map 快数倍；A 模式单模板可能累加上百万状态。
   let cap = 1024;
   let keys = new Int32Array(cap);
   let probs = new Float64Array(cap);
@@ -408,6 +411,8 @@ export function createAccumulator({ oldV = 1, mode = 'B' } = {}) {
     legalMass: 0,
     oldV,
     mode,
+    bin: step === 1e-6 ? 0 : step,
+    step,
     add(V, p, ok = true, crDown = false, erBreak = false) {
       if (crDown) acc.pCrDown += p;
       if (erBreak) acc.pErBreak += p;
@@ -416,7 +421,7 @@ export function createAccumulator({ oldV = 1, mode = 'B' } = {}) {
         return;
       }
       acc.legalMass += p;
-      put(Math.round(V * 1e6), p);
+      put(Math.round(V / step), p);
       if (V > oldV + 1e-9) {
         acc.pWin += p;
         acc.ePositive += p * (V - oldV);
@@ -427,13 +432,13 @@ export function createAccumulator({ oldV = 1, mode = 'B' } = {}) {
       }
       acc.eNet += p * (V - oldV);
     },
-    /** 升序 [[v, p], ...]（6 位小数）。 */
+    /** 升序 [[v, p], ...]（v 已按 bin 还原；bin=0 时 6 位小数）。 */
     toArray(minProb = 0) {
       const out = [];
       for (let i = 0; i < cap; i++) {
         if (!used[i]) continue;
         if (probs[i] <= minProb) continue;
-        out.push([keys[i] / 1e6, probs[i]]);
+        out.push([keys[i] * step, probs[i]]);
       }
       out.sort((a, b) => a[0] - b[0]);
       return out;
@@ -534,7 +539,10 @@ export function buildBranchedPMF({ stats, branches, dims, evaluate, acc, state, 
         acc.pErBreak += branch.p * erInvalidMass;
       }
     }
-    if (crSide && crSide.index >= 0) {
+    if (crSide && crSide.index < 0) {
+      // 该词条不在本分组（已被聚合桶吸收）：暴击风险按常数处理
+      if (crSide.p0Cr < crSide.oldCr - 1e-9) acc.pCrDown += branch.p;
+    } else if (crSide && crSide.index >= 0) {
       const stat = stats[crSide.index];
       const crDist = statDistOf(crSide.index, branch.counts[crSide.index]);
       let pDown = 0;

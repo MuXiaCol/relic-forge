@@ -16,7 +16,11 @@ import {
   renderMainsPool, renderThresholds, renderSettingsCard, renderDustCard,
   renderSynthCard, renderRankCard, renderThemeIcon, syncRuleControls,
   fillSettingsModalInfo, buildAnalysisDetail, isUsablePiece, getPath,
+  applyWeightVisibility, renderSetBonusDetected,
 } from './render.js';
+import {
+  mergeEnkaWithLib, charLibStats, clearCharLib, loadCharLib,
+} from './char-lib.js';
 
 /* ============================== URL 参数 / 常量 ============================== */
 
@@ -60,6 +64,8 @@ const els = {
   pillChars: $('pillChars'),
   appVersion: $('appVersion'),
   globalProgress: $('globalProgress'),
+  workspace: $('workspace'),
+  colResizer: $('colResizer'),
 
   cardData: $('cardData'),
   dataStatus: $('dataStatus'),
@@ -79,6 +85,9 @@ const els = {
   btnOpenFile: $('btnOpenFile'),
   btnDataHelp: $('btnDataHelp'),
   dataHint: $('dataHint'),
+  charLibRow: $('charLibRow'),
+  charLibInfo: $('charLibInfo'),
+  btnClearCharLib: $('btnClearCharLib'),
 
   cardProfile: $('cardProfile'),
   profileStatus: $('profileStatus'),
@@ -101,6 +110,10 @@ const els = {
   profileNotes: $('profileNotes'),
   profileHint: $('profileHint'),
   btnResetWeights: $('btnResetWeights'),
+  weightGrid: $('weightGrid'),
+  btnToggleWeights: $('btnToggleWeights'),
+  weightVisibleHint: $('weightVisibleHint'),
+  setBonusDetected: $('setBonusDetected'),
 
   cardSettings: $('cardSettings'),
   settingsStatus: $('settingsStatus'),
@@ -140,18 +153,21 @@ const state = {
   theme: 'light',
   flags,
   snapshot: null,
-  data: { status: 'idle', error: null, errorDismissed: false, source: null },
+  data: { status: 'idle', error: null, errorDismissed: false, source: null, showcaseCount: null, libCount: null },
   lastUid: '',
   selectedAvatarId: null,
   avatarProfiles: {},
   savedProfiles: {},
+  savedProfileMeta: {},
+  charLibStats: { count: 0, bytes: 0, updatedAt: 0 },
+  leftWidth: 372,
   rules: {},
   activeSlot: 'flower',
   activeSynthSlot: 'sands',
   dust: { status: 'idle', slot: 'flower', rows: [], error: null, elapsedMs: null },
   synth: { bySlot: {}, token: 0 },
   rank: { status: 'idle', activeTab: 'dust', data: { dust: [], synth: [] }, stale: false, token: 0 },
-  ui: { expandedDust: null, dustCombo: {}, expandedSynth: null },
+  ui: { expandedDust: null, dustCombo: {}, expandedSynth: null, showAllWeights: false },
   cache: { dust: new Map() },
   recomputeToken: 0,
   booted: false,
@@ -341,6 +357,7 @@ function applyPersisted(savedInput) {
   setTheme(dark, { persist: false });
 
   state.savedProfiles = saved.profiles && typeof saved.profiles === 'object' ? saved.profiles : {};
+  state.savedProfileMeta = saved.profileMeta && typeof saved.profileMeta === 'object' ? saved.profileMeta : {};
   state.lastUid = saved.lastUid ? String(saved.lastUid) : '';
   state.selectedAvatarId = saved.selectedAvatarId != null ? String(saved.selectedAvatarId) : null;
   const defaults = state.constants?.DEFAULT_RULES || {};
@@ -348,31 +365,49 @@ function applyPersisted(savedInput) {
   state.activeSlot = SLOTS.includes(saved.activeSlot) ? saved.activeSlot : 'flower';
   state.activeSynthSlot = SLOTS.includes(saved.activeSynthSlot) ? saved.activeSynthSlot : 'sands';
   state.rank.activeTab = saved.rankTab === 'synth' ? 'synth' : 'dust';
+  const savedWidth = Number(saved.colLeftWidth);
+  state.leftWidth = Number.isFinite(savedWidth) ? clamp(savedWidth, 320, 520) : 372;
+  applyLeftWidth();
+  state.charLibStats = charLibStats(state.lastUid);
   if (els.uidInput) els.uidInput.value = state.lastUid;
   state.persistedApplied = true;
   renderThemeIcon();
   renderTopbar();
 }
 
+/** 左栏宽度：写 CSS 变量（拖拽 / 启动恢复共用） */
+function applyLeftWidth() {
+  const width = clamp(Number(state.leftWidth) || 372, 320, 520);
+  state.leftWidth = width;
+  document.documentElement.style.setProperty('--col-left-w', `${width}px`);
+}
+
 function schedulePersist() {
   if (!saveDebounce) {
     saveDebounce = debounce(() => {
       const profiles = { ...state.savedProfiles };
+      const profileMeta = { ...state.savedProfileMeta };
       for (const [id, entry] of Object.entries(state.avatarProfiles)) {
-        if (entry?.profile) profiles[id] = entry.profile;
+        if (entry?.profile) {
+          profiles[id] = entry.profile;
+          profileMeta[id] = { source: entry.source || 'custom', presetIndex: entry.presetIndex ?? -1 };
+        }
       }
       const payload = {
         lastUid: state.snapshot?.uid || state.lastUid || '',
         selectedAvatarId: state.selectedAvatarId,
         profiles,
+        profileMeta,
         rules: state.rules,
         theme: state.theme,
         activeSlot: state.activeSlot,
         activeSynthSlot: state.activeSynthSlot,
         rankTab: state.rank.activeTab,
+        colLeftWidth: state.leftWidth,
       };
       // 同步一份到内存，重载示例/切换快照时不会把用户刚改的流派冲掉
       state.savedProfiles = { ...profiles };
+      state.savedProfileMeta = { ...profileMeta };
       bridge.saveState(payload);
     }, 400);
   }
@@ -381,17 +416,29 @@ function schedulePersist() {
 
 /* ============================== 数据载入 ============================== */
 
-function applySnapshot(snapshot, { source = 'demo' } = {}) {
+function applySnapshot(snapshot, { source = 'demo', showcaseCount = null, libCount = null } = {}) {
   if (!snapshot || !Array.isArray(snapshot.avatars) || !snapshot.avatars.length) {
     throw new Error('解析结果里没有角色数据');
   }
   state.snapshot = snapshot;
-  state.data = { status: 'ready', error: null, errorDismissed: false, source };
+  state.data = {
+    status: 'ready',
+    error: null,
+    errorDismissed: false,
+    source,
+    showcaseCount: Number.isFinite(showcaseCount) ? showcaseCount : snapshot.avatars.length,
+    libCount: Number.isFinite(libCount) ? libCount : (Number(state.charLibStats?.count) || 0),
+  };
   state.lastUid = snapshot.uid ? String(snapshot.uid) : state.lastUid;
   state.cache.dust.clear();
   state.synth = { bySlot: {}, token: state.synth.token + 1 };
   state.rank = { status: 'idle', activeTab: state.rank.activeTab, data: { dust: [], synth: [] }, stale: false, token: state.rank.token + 1 };
-  state.ui = { expandedDust: null, dustCombo: {}, expandedSynth: null };
+  state.ui = {
+    expandedDust: null,
+    dustCombo: {},
+    expandedSynth: null,
+    showAllWeights: Boolean(state.ui.showAllWeights),
+  };
   state.avatarProfiles = {};
 
   for (const avatar of snapshot.avatars) {
@@ -451,12 +498,30 @@ async function fetchUid(uid, options = {}) {
       const suffix = result?.error?.retryAfter ? `（${Math.ceil(result.error.retryAfter)} 秒后可重试）` : '';
       throw new Error(message + suffix);
     }
-    const snapshot = state.adapter.parseSnapshot(result.data);
+    const raw = result.data;
+    let merged = null;
+    try {
+      if (raw && Array.isArray(raw.avatarInfoList)) {
+        merged = mergeEnkaWithLib(raw, id);
+        state.charLibStats = charLibStats(id);
+      }
+    } catch (err) {
+      console.warn('[charLib] 本地角色库合并失败，按单次展柜处理', err);
+      state.charLibStats = charLibStats(id);
+    }
+    const snapshot = state.adapter.parseSnapshot(merged?.raw || raw);
     snapshot.ttl = Number(result.ttl) > 0 ? Number(result.ttl) : snapshot.ttl;
     snapshot.fetchedAt = Number(result.fetchedAt) > 0 ? Number(result.fetchedAt) : Date.now();
     snapshot.cached = Boolean(result.cached);
-    applySnapshot(snapshot, { source: 'uid' });
-    if (!silent) toast(`已拉取 ${snapshot.nickname || '玩家'} 的展柜${snapshot.cached ? '（命中缓存）' : ''}`, 'ok');
+    applySnapshot(snapshot, {
+      source: 'uid',
+      showcaseCount: merged ? merged.showcaseCount : snapshot.avatars.length,
+      libCount: merged ? merged.libCount : state.charLibStats.count,
+    });
+    if (!silent) {
+      const libText = merged && merged.libCount > merged.showcaseCount ? `，本地库合并 ${merged.libCount} 名` : '';
+      toast(`已拉取 ${snapshot.nickname || '玩家'} 的展柜${snapshot.cached ? '（命中缓存）' : ''}${libText}`, 'ok');
+    }
   } catch (err) {
     state.data = { ...state.data, status: 'error', error: err?.message || String(err), errorDismissed: false };
     renderTopbar();
@@ -527,7 +592,15 @@ function ensureEntry(avatar) {
   try {
     if (saved) {
       profile = state.adapter.normalizeProfile(avatar, saved);
-      source = 'custom';
+      // 迭代 2：旧版反推 profile 的主词条池窄化迁移（只影响已保存的 inferred）
+      profile = migrateInferredProfile(avatar, profile);
+      const meta = state.savedProfileMeta?.[id];
+      source = isInferredProfile(profile) ? 'inferred' : (meta?.source || 'custom');
+      presetIndex = Number.isInteger(meta?.presetIndex) ? meta.presetIndex : -1;
+      if (source === 'preset' && (presetIndex < 0 || presetIndex >= presets.length)) {
+        source = 'custom';
+        presetIndex = -1;
+      }
     } else if (presets.length) {
       profile = presets[0].profile;
       source = presets[0].source || 'preset';
@@ -548,6 +621,36 @@ function ensureEntry(avatar) {
   const entry = { profile, presets, presetIndex, source };
   state.avatarProfiles[id] = entry;
   return entry;
+}
+
+/** 严格识别「反推」profile：预设 notes 里提到“反推”不算 */
+function isInferredProfile(profile) {
+  if (!profile) return false;
+  const id = String(profile.id || '');
+  if (/inferred/i.test(id)) return true;
+  const notes = String(profile.notes || '');
+  return /自动反推|面板反推的初始|根据当前展柜.{0,12}反推/.test(notes);
+}
+
+/**
+ * 迭代 2 §C 迁移：旧存档里的「反推」profile 主词条池把当前装备主词条 + 默认池混在一起，
+ * 导致省树脂偏低。这里对 sands/goblet/circlet 做窄化：若该部位已装备且主词条合法，
+ * mains[slot] 收缩为当前主词条；并补 autoSetBonus: true。weights/buffs/mode 保持用户值。
+ */
+function migrateInferredProfile(avatar, profile) {
+  if (!profile) return profile;
+  if (!isInferredProfile(profile)) return profile;
+  if (profile.autoSetBonus == null) profile.autoSetBonus = true;
+  const constants = state.constants || {};
+  for (const slot of ['sands', 'goblet', 'circlet']) {
+    const piece = avatar?.artifacts?.[slot];
+    const mainKey = piece?.mainKey;
+    if (!mainKey) continue;
+    const allowed = constants.SLOT_DEFS?.[slot]?.mains;
+    if (Array.isArray(allowed) && allowed.length && !allowed.includes(mainKey)) continue;
+    profile.mains = { ...(profile.mains || {}), [slot]: [mainKey] };
+  }
+  return profile;
 }
 
 function selectAvatar(avatarId) {
@@ -923,35 +1026,46 @@ async function solveRank(options = {}) {
     if (!silent) toast('榜单已生成，切换尘埃 / 祝圣之霜查看', 'info');
     return;
   }
+  // §C7 防重入：同一时间只允许一个榜单计算在跑
+  if (state.rank.status === 'running' && !force) return;
   const token = ++state.rank.token;
   state.rank = { ...state.rank, status: 'running', token, error: null, stale: false };
   renderRankCard();
   const progress = createCardProgress(els.cardRank);
   const avatars = state.snapshot.avatars;
+  const slots = SLOTS;
+  const total = avatars.length * slots.length;
   const slowEngine = state.adapter?.mode === 'real';
-  progress.start(`生成榜单 · 0/${avatars.length}${slowEngine ? '（真实引擎，可能需要数十秒）' : ''}`);
+  progress.start(`生成榜单 · 0/${total}${slowEngine ? '（真实引擎，按槽位分片计算）' : ''}`);
   pulseGlobalProgress(1500);
   const started = performance.now();
   const dust = [];
   const synth = [];
   const objective = state.rules.objective;
+  let done = 0;
   try {
-    for (let i = 0; i < avatars.length; i += 1) {
+    for (const avatar of avatars) {
       if (token !== state.rank.token) { progress.hide(); return; }
-      const avatar = avatars[i];
       const entry = ensureEntry(avatar);
-      if (entry?.profile) {
-        progress.set(i / avatars.length, `分析 ${i + 1}/${avatars.length} · ${avatar.name}…`);
+      if (!entry?.profile) continue;
+      const ctx = state.adapter.createContext({
+        snapshot: state.snapshot, avatar, profile: entry.profile, rules: state.rules,
+      });
+      for (const slot of slots) {
+        if (token !== state.rank.token) { progress.hide(); return; }
+        // 每个槽位计算前先让出事件循环，进度条与按钮状态才能持续更新
+        progress.set(done / total, `生成榜单 ${Math.min(done + 1, total)}/${total} · ${avatar.name} · ${fmtSlot(slot)}…`);
+        await nextFrame();
+        if (token !== state.rank.token) { progress.hide(); return; }
+        const entries = state.adapter.rankSlotEntries(ctx, slot);
+        if (entries?.dust) dust.push(entries.dust);
+        if (entries?.synth) synth.push(entries.synth);
+        done += 1;
+        progress.set(done / total, `生成榜单 ${done}/${total} · ${avatar.name} · ${fmtSlot(slot)}`);
         await tick();
-        const ctx = state.adapter.createContext({
-          snapshot: state.snapshot, avatar, profile: entry.profile, rules: state.rules,
-        });
-        const report = state.adapter.crossCharacterReport([ctx], { objective });
-        dust.push(...(report.dust || []));
-        synth.push(...(report.synth || []));
       }
-      progress.set((i + 1) / avatars.length, `生成榜单 ${i + 1}/${avatars.length} · ${avatar.name}`);
-      await tick();
+      // 角色之间再让一帧，避免长任务把界面锁死
+      await nextFrame();
     }
     if (token !== state.rank.token) { progress.hide(); return; }
     const sortFn = (a, b) => (b.analysis?.scorePerCost || 0) - (a.analysis?.scorePerCost || 0)
@@ -1025,6 +1139,7 @@ function openSettingsModal() {
     size: 'lg',
   });
   fillSettingsModalInfo();
+  body.querySelector('#btnClearCharLibModal')?.addEventListener('click', () => clearLocalCharLib());
   doneBtn.addEventListener('click', () => closeModal());
   resetBtn.addEventListener('click', async () => {
     const ok = await confirmModal({
@@ -1313,6 +1428,21 @@ function bindStaticEvents() {
   });
   els.btnDataRetry?.addEventListener('click', () => handleRefresh());
 
+  // 本地角色库
+  els.btnClearCharLib?.addEventListener('click', () => clearLocalCharLib());
+
+  // 左栏拖拽分隔线
+  bindColumnResizer();
+
+  // 权重默认只显示 >0：展开/收起 + 输入框失焦后重新收敛
+  els.btnToggleWeights?.addEventListener('click', () => {
+    state.ui.showAllWeights = !state.ui.showAllWeights;
+    applyWeightVisibility();
+  });
+  els.weightGrid?.addEventListener('focusout', () => {
+    setTimeout(() => applyWeightVisibility(), 0);
+  });
+
   // 02 角色与流派
   els.charList?.addEventListener('click', (event) => {
     const chip = event.target.closest('[data-avatar-id]');
@@ -1481,6 +1611,13 @@ function bindStaticEvents() {
 
   // 规则控件（设置卡片 / 设置模态 / 角色卡片里的 erMode 等）
   document.addEventListener('click', (event) => {
+    const profileSwitch = event.target.closest('button[role="switch"][data-profile]');
+    if (profileSwitch) {
+      const path = profileSwitch.dataset.profile;
+      const next = profileSwitch.getAttribute('aria-checked') !== 'true';
+      mutateProfile((profile) => setPath(profile, path, next));
+      return;
+    }
     const seg = event.target.closest('.seg-group[data-rule]');
     if (seg) {
       const btn = event.target.closest('.seg-btn');
@@ -1529,6 +1666,87 @@ function bindStaticEvents() {
       handleRefresh();
     }
   });
+}
+
+/* ---------- 左栏宽度拖拽（迭代 2 §C2） ---------- */
+
+function bindColumnResizer() {
+  const handle = els.colResizer;
+  if (!handle) return;
+  let dragging = false;
+  let startX = 0;
+  let startW = 0;
+
+  const finish = () => {
+    if (!dragging) return;
+    dragging = false;
+    handle.classList.remove('dragging');
+    document.body.classList.remove('col-resizing');
+    schedulePersist();
+  };
+
+  handle.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    dragging = true;
+    startX = event.clientX;
+    startW = state.leftWidth;
+    try { handle.setPointerCapture(event.pointerId); } catch { /* ignore */ }
+    handle.classList.add('dragging');
+    document.body.classList.add('col-resizing');
+    event.preventDefault();
+  });
+  window.addEventListener('pointermove', (event) => {
+    if (!dragging) return;
+    state.leftWidth = clamp(startW + (event.clientX - startX), 320, 520);
+    applyLeftWidth();
+    event.preventDefault();
+  }, { passive: false });
+  window.addEventListener('pointerup', finish);
+  window.addEventListener('pointercancel', finish);
+
+  handle.addEventListener('dblclick', () => {
+    state.leftWidth = 372;
+    applyLeftWidth();
+    schedulePersist();
+    toast('左栏宽度已复位', 'info');
+  });
+
+  handle.addEventListener('keydown', (event) => {
+    const step = event.shiftKey ? 40 : 16;
+    if (event.key === 'ArrowLeft') state.leftWidth = clamp(state.leftWidth - step, 320, 520);
+    else if (event.key === 'ArrowRight') state.leftWidth = clamp(state.leftWidth + step, 320, 520);
+    else if (event.key === 'Home') state.leftWidth = 372;
+    else return;
+    event.preventDefault();
+    applyLeftWidth();
+    schedulePersist();
+  });
+}
+
+/* ---------- Enka 本地角色库（迭代 2 §C6） ---------- */
+
+function refreshCharLibStats(uid = state.snapshot?.uid || state.lastUid) {
+  state.charLibStats = charLibStats(uid);
+  return state.charLibStats;
+}
+
+function clearLocalCharLib() {
+  const uid = state.snapshot?.uid || state.lastUid;
+  if (!uid) {
+    toast('当前没有可清理的 UID', 'warn');
+    return;
+  }
+  const stats = charLibStats(uid);
+  if (!stats.count) {
+    toast(`UID ${uid} 的本地角色库为空`, 'info');
+    return;
+  }
+  const ok = clearCharLib(uid);
+  state.charLibStats = charLibStats(uid);
+  state.data = { ...state.data, libCount: 0 };
+  renderDataCard();
+  fillSettingsModalInfo();
+  toast(ok ? `已清空 UID ${uid} 的本地角色库（${stats.count} 名角色）` : '清空本地角色库失败', ok ? 'ok' : 'error');
 }
 
 function setPath(obj, path, value) {

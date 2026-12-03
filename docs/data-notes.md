@@ -12,10 +12,10 @@
 | `affixes.json` | 4.2 KB | `tools/build-data.py` | 圣遗物副词条档位表：affixId → `[propId, 绝对数值]`，含 rarity 1~5 全量 170 条（1★ 20 / 2★ 30 / 3★ 40 / 4★ 40 / 5★ 40） |
 | `mainstats.json` | 0.7 KB | 同上 | 主词条数值：`"5:20"`（五星 +20）、`"4:16"`（四星 +16 展示兼容），各 19 个 propId |
 | `sets.json` | 1.9 KB | 同上 | setId → 中文套装名，65 个套装 |
-| `chars.json` | 14.6 KB | 同上 | avatarId → `{name, element, weapon, rarity}`，124 个角色（5★ 72 / 4★ 52） |
+| `chars.json` | 19.1 KB | 同上 | avatarId → `{name, element, weapon, rarity, icon}`，124 个角色（5★ 72 / 4★ 52）；`icon` 为 Enka 图片名（如 `UI_AvatarIcon_Nefer`），UI 用于头像，缺失为 `null` |
 | `loc-zh.json` | 16.5 KB | 同上 | `locs.json["zh-cn"]` 原样，504 条（角色/套装/武器名与 `FIGHT_PROP_*` 键） |
 | `meta.json` | 0.2 KB | 同上 | `{version, source, gameVersionHint, generatedAt}` |
-| `presets.json` | 72.4 KB | **手工维护** | 内置角色流派预设，47 角色 / 51 流派（详见 §5） |
+| `presets.json` | 70.9 KB | **手工维护** | 内置角色流派预设，48 角色 / 52 流派（详见 §5） |
 | `demo.json` | 40.1 KB | **真实响应拷贝** | 离线示例用 Enka v1 响应，UID 618285856（详见 §6） |
 
 全部文件 UTF-8 无 BOM（`demo.json` 内容原样，仅换行按仓库 `.gitattributes` 统一为 LF），
@@ -108,6 +108,9 @@ demo 逐件还原（`appendPropIdList` + `affixes.json`）与 `flat` 展示值�
   **没有 Rarity 字段**，`rarity` 由 `QualityType` 推导（`QUALITY_ORANGE` /
   `QUALITY_ORANGE_SP` → 5，`QUALITY_PURPLE` → 4）。旅行者基础条目（10000005 / 10000007）
   没有 `WeaponType`，用其元素变体的武器类型兜底，`element` 保留 `None`。
+  `icon` 由 `SideIconName` 推导：取 basename 去 `.png`，把 `UI_AvatarIcon_Side_` 换成
+  `UI_AvatarIcon_`（例：`/ui/UI_AvatarIcon_Side_Nefer.png` → `UI_AvatarIcon_Nefer`）；
+  UI 拼 `https://enka.network/ui/{icon}.png` 加载，失败回退色点。
 - **loc-zh**：`locs.json["zh-cn"]` 原样输出（不裁剪、不改键）。
 - **meta**：`version` 为生成日期（YYYY-MM-DD），`generatedAt` 为 UTC ISO 时间；
   两者在数据未变时保持不变。
@@ -118,11 +121,12 @@ demo 逐件还原（`appendPropIdList` + `affixes.json`）与 `flat` 展示值�
 是人工按当前版本主流玩法整理的启发式配置（契约 §4.7 / §5.4 形状）。增删角色/流派直接改
 JSON 即可，改完跑 `python tools/build-data.py`（交叉校验）与数据测试。
 
-当前覆盖：**47 角色 / 51 流派**。`archetype` 分布：
-`atkDamage` 24、`hpDamage` 6、`support` 15、`emHybrid` 3、`defDamage` 2、`emTransform` 1；
+当前覆盖：**48 角色 / 52 流派**。`archetype` 分布：
+`atkDamage` 24、`hpDamage` 6、`support` 15、`emHybrid` 4、`defDamage` 2、`emTransform` 1；
 伤害向预设覆盖冰/火/水/雷/草/岩/风全部 7 系。生命倍率（胡桃、夜兰、那维莱特、芙宁娜、
-玛拉妮）、防御倍率（荒泷一斗、千织）、精通（纳西妲、艾尔海森、提纳里）、
+玛拉妮）、防御倍率（荒泷一斗、千织）、精通（纳西妲、艾尔海森、提纳里、**奈芙尔**）、
 剧变（妮露绽放）、盾奶辅助（钟离、珊瑚宫心海、白术、希格雯、蓝砚等）都有模板。
+奈芙尔（10000122）预设为空之杯只勾「元素精通」的流派，避免反推把草伤杯混进有效池。
 
 约定：
 

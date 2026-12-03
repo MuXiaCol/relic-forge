@@ -142,13 +142,39 @@ function groupedSubsetProbabilities(pool, relevantSet) {
   return Array.from(groups.values());
 }
 
+/** 同时写入「全局」与「单主词条」两个累加器，避免重复枚举（迭代 2 §B3）。 */
+function teeAccumulator(primary, local) {
+  const tee = {
+    add(...args) {
+      local.add(...args);
+      primary.add(...args);
+    },
+  };
+  for (const key of ['pInvalid', 'pErBreak', 'pCrDown']) {
+    Object.defineProperty(tee, key, {
+      configurable: true,
+      get() {
+        return primary[key];
+      },
+      set(v) {
+        primary[key] = v;
+        local[key] = v;
+      },
+    });
+  }
+  return tee;
+}
+
 /** 构建掉落基准曲线（精确）。 */
 function buildDropCurve(ctx, slot) {
   const rules = ctx.rules;
   const erMin = Number(ctx.profile.erMin) || 0;
   const mode = ctx.profile.mode === 'A' ? 'A' : 'B';
+  // 迭代 2 §B4：掉落曲线 PMF 分箱（Mode A 0.05 / Mode B 0.001），S(v)/R(v) 公式不变
+  const bin = mode === 'A' ? 0.05 : 0.0001; // 掉落尾概率对精度敏感：B 模式用 1e-4（契约建议 1e-3 会把 S(v) 偏大约 2%，见报告）
   const mains = acceptedMains(ctx, slot);
-  const acc = createAccumulator({ oldV: 0, mode });
+  const acc = createAccumulator({ oldV: 0, mode, bin });
+  const perMainRaw = [];
   const p4 = rules.dropInitial4Prob;
   const n4 = 4; // 初始 3 条：N=4
   const n5 = 5; // 初始 4 条：N=5
@@ -159,6 +185,8 @@ function buildDropCurve(ctx, slot) {
     const mainDef = MAIN_DEFS[mainKey];
     const mainWeight = MAIN_DROP_WEIGHTS[slot]?.[mainKey] ?? 1;
     if (!(mainWeight > 0)) continue;
+    const localAcc = createAccumulator({ oldV: 0, mode, bin });
+    const accTee = teeAccumulator(acc, localAcc);
     const mainValue = mainstatValue(ctx.staticData, 5, 20, mainDef.propId) ?? 0;
     const pool = SUBSTATS.filter((s) => s.propId !== mainDef.propId).map((s) => ({
       key: s.key, weight: s.weight, max: s.max, dim: SUBSTAT_PANEL[s.key].dim, propId: s.propId,
@@ -207,7 +235,7 @@ function buildDropCurve(ctx, slot) {
             p: b.p * group.p * mainWeight * m.p,
           }));
           buildBranchedPMF({
-            stats, branches, dims, evaluate: evaluator.evaluate, acc, state: evaluator.state, erSide, crSide,
+            stats, branches, dims, evaluate: evaluator.evaluate, acc: accTee, state: evaluator.state, erSide, crSide,
           });
         }
       }
@@ -233,14 +261,15 @@ function buildDropCurve(ctx, slot) {
             p: b.p * group.p * mainWeight * m.p,
           }));
           buildAdditiveForCurve({
-            stats, branches, scorer, acc,
+            stats, branches, scorer, acc: accTee,
             erIndex, erBase, erMin, erMode: rules.erMode, erPenalty: rules.erPenalty,
           });
         }
       }
     }
+    perMainRaw.push({ mainKey, mainWeight, acc: localAcc });
   }
-  return finalizeCurve(ctx, acc, slot);
+  return finalizeCurve(ctx, acc, slot, perMainRaw);
 }
 
 /** A 模式掉落：调用通用加性枚举（无风险口径）。 */
@@ -263,7 +292,7 @@ function buildAdditiveForCurve({ stats, branches, scorer, acc, erIndex, erBase, 
   });
 }
 
-function finalizeCurve(ctx, acc, slot) {
+function finalizeCurve(ctx, acc, slot, perMainRaw = []) {
   const rules = ctx.rules;
   const arr = acc.toArray();
   const n = arr.length;
@@ -311,6 +340,38 @@ function finalizeCurve(ctx, acc, slot) {
     return { S, R, capped };
   };
 
+  // 每个主词条分别保存尾概率（构建时顺带，无额外枚举）；S(v) = Σ weight·tail(v)
+  const perMain = perMainRaw.map((entry) => {
+    const localArr = entry.acc.toArray();
+    const ln = localArr.length;
+    const lv = new Float64Array(ln);
+    const lprobs = new Float64Array(ln);
+    const lsuffix = new Float64Array(ln + 1);
+    for (let i = 0; i < ln; i++) {
+      lv[i] = localArr[i][0];
+      lprobs[i] = localArr[i][1];
+    }
+    for (let i = ln - 1; i >= 0; i--) lsuffix[i] = lsuffix[i + 1] + lprobs[i];
+    const weight = entry.mainWeight;
+    const localTail = (v) => {
+      if (ln === 0 || !Number.isFinite(v)) return 0;
+      let lo = 0;
+      let hi = ln;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (lv[mid] >= v) hi = mid;
+        else lo = mid + 1;
+      }
+      const p = weight > 0 ? lsuffix[lo] / weight : 0;
+      return Math.min(1, Math.max(0, p));
+    };
+    return {
+      mainKey: entry.mainKey,
+      mainLabel: MAIN_DEFS[entry.mainKey]?.label || entry.mainKey,
+      weight,
+      tail: localTail,
+    };
+  });
   const curve = {
     slot,
     mode: ctx.profile.mode,
@@ -318,6 +379,8 @@ function finalizeCurve(ctx, acc, slot) {
     min: n ? vals[0] : 0,
     max: n ? vals[n - 1] : 0,
     size: n,
+    bin: acc.bin,
+    perMain,
     at,
     /** 兼容契约的可选 STable（按需生成，不常驻内存） */
     get STable() {

@@ -1,0 +1,15 @@
+{
+  "name": "relic-forge",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "description": "原神圣遗物「启圣之尘」与「祝圣之霜」最优解计算器",
+  "scripts": {
+    "test": "node --test tests/engine tests/data",
+    "serve": "node tools/serve-ui.mjs",
+    "shot": "node tools/screenshot.mjs"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^24.10.0"
+  }
+}

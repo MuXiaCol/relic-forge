@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AssemblyName>relic-forge</AssemblyName>
+    <RootNamespace>RelicForge</RootNamespace>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <NeutralLanguage>zh-CN</NeutralLanguage>
+    <!-- 发布时预编译以缩短启动时间 -->
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <!-- 不做文化敏感处理，少加载一个全球化库 -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- 把 WebView2Loader.dll 打进单文件 exe -->
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <AllowedReferenceRelatedFileExtensions>.pdb</AllowedReferenceRelatedFileExtensions>
+    <SatelliteResourceLanguages>zh-Hans</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4314.35" />
+  </ItemGroup>
+
+  <!-- 构建时由 build.ps1 把 ui/ 压成 zip 后嵌入；dotnet run 时若没有 zip 则从文件夹加载 -->
+  <ItemGroup Condition="Exists('Resources\ui.zip')">
+    <EmbeddedResource Include="Resources\ui.zip" LogicalName="ui.zip" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Resources\ui.zip" Visible="false" Condition="Exists('Resources\ui.zip')" />
+  </ItemGroup>
+
+</Project>

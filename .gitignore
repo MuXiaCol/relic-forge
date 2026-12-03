@@ -1,0 +1,24 @@
+# .NET
+bin/
+obj/
+publish/
+*.user
+
+# 构建中间产物
+build/
+
+# Node
+node_modules/
+package-lock.json
+
+# 运行期数据（不应进仓库）
+logs/
+*.log
+state/
+.langgraph/
+
+# 截图/临时
+.screenshots/
+*.tmp
+Thumbs.db
+.DS_Store

@@ -48,18 +48,18 @@ GAME_VERSION_HINT = "6.x"
 # 圣遗物副词条的 10 种 propId（规范 §1.2 / 契约 §4.2）
 AFFIX_PROP_IDS = (2, 3, 5, 6, 8, 9, 20, 22, 23, 28)
 
-# 5★ 副词条满档值，来源规范 §1.2；生成时必须逐项一致（0.7/0.8/0.9/1.0 档）
-SPEC_5STAR_MAX = {
-    2: 298.75,    # 小生命
-    3: 0.0583,    # 大生命
-    5: 19.45,     # 小攻击
-    6: 0.0583,    # 大攻击
-    8: 23.15,     # 小防御
-    9: 0.0729,    # 大防御
-    20: 0.0389,   # 暴击率
-    22: 0.0777,   # 暴击伤害
-    23: 0.0648,   # 元素充能效率
-    28: 23.31,    # 元素精通
+# 5★ 副词条逐档数值，直接抄录规范 §1.2 表；生成时必须逐项一致（0.7/0.8/0.9/1.0 档）
+SPEC_5STAR = {
+    2: [209.13, 239.00, 268.88, 298.75],   # 小生命
+    3: [0.0408, 0.0466, 0.0525, 0.0583],   # 大生命
+    5: [13.62, 15.56, 17.51, 19.45],       # 小攻击
+    6: [0.0408, 0.0466, 0.0525, 0.0583],   # 大攻击
+    8: [16.20, 18.52, 20.83, 23.15],       # 小防御
+    9: [0.051, 0.0583, 0.0656, 0.0729],    # 大防御
+    20: [0.0272, 0.0311, 0.035, 0.0389],   # 暴击率
+    22: [0.0544, 0.0622, 0.0699, 0.0777],  # 暴击伤害
+    23: [0.0453, 0.0518, 0.0583, 0.0648],  # 元素充能效率
+    28: [16.32, 18.65, 20.98, 23.31],      # 元素精通
 }
 SPEC_TIERS = (0.7, 0.8, 0.9, 1.0)
 
@@ -173,7 +173,7 @@ def build_affixes(raw: dict) -> dict[str, list]:
     else:
         ok(f"affixes 共 {len(kept)} 条（rarity 1/2/3/4/5 = 20/30/40/40/40）")
 
-    # 逐个 propId 校验 5★ 四档：数值升序应等于 0.7/0.8/0.9/1.0 × 满档值
+    # 逐个 propId 校验 5★ 四档：数值升序应逐项等于规范 §1.2 表
     five_star = {key: val for key, val in kept.items() if key[0] == "5"}
     if len(five_star) != 40:
         fail(f"5★ 副词条应有 40 条（10 词条 × 4 档），实际 {len(five_star)}")
@@ -185,15 +185,14 @@ def build_affixes(raw: dict) -> dict[str, list]:
         if len(rows) != 4:
             fail(f"5★ propId={prop_id} 应有 4 档，实际 {len(rows)}")
             continue
-        max_value = SPEC_5STAR_MAX[prop_id]
-        values = [row[2] for row in rows]
-        for tier, value, (affix_id, _pid, _value) in zip(SPEC_TIERS, values, rows):
-            expected = round(max_value * tier, 10)
+        expected_values = SPEC_5STAR[prop_id]
+        for tier, expected, (affix_id, _pid, value) in zip(SPEC_TIERS, expected_values, rows):
             if abs(value - expected) > 1e-9:
                 fail(f"5★ propId={prop_id} {tier} 档应为 {expected}，实际 {value}（affixId={affix_id}）")
-        ratio_ok = all(abs(value / max_value - tier) <= 0.01 for tier, value in zip(SPEC_TIERS, values))
+        max_value = expected_values[-1]
+        ratio_ok = all(abs(value / max_value - tier) <= 0.01 for tier, value in zip(SPEC_TIERS, expected_values))
         if not ratio_ok:
-            fail(f"5★ propId={prop_id} 四档比例偏离 0.7/0.8/0.9/1.0: {values}")
+            fail(f"5★ propId={prop_id} 四档比例偏离 0.7/0.8/0.9/1.0: {expected_values}")
     if not any(err.startswith("5★") for err in ERRORS):
         ok("5★ 10 个词条 × 4 档 = 40 条，数值与规范 §1.2 逐项一致")
 
@@ -484,6 +483,8 @@ def validate_demo(demo: dict, affixes: dict[str, list], sets: dict[str, str]) ->
 # ---------------------------------------------------------------------- main
 
 def main(argv: list[str] | None = None) -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(line_buffering=True)
     parser = argparse.ArgumentParser(description="生成 relic-forge 静态数据 JSON")
     parser.add_argument("--src", help="EnkaNetwork/API-docs 的 store/gi 目录路径")
     parser.add_argument("--out", help="输出目录（默认 ui/data）")

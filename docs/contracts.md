@@ -456,7 +456,7 @@ ui/js/ui/format.js       # 数字/百分比/中文标签格式化
 ```
 - `app.js` 用 `import ... from '../engine/index.js'` 使用真实引擎；引擎未就绪时可在 `ui/js/mock/mock.js` 提供同形状假数据，但最终提交必须接真引擎（`?mock=1` 可切假数据便于独立调 UI）。
 - 任何 fetch 静态数据失败要显示具体错误，不要静默。
-- 特殊 URL 参数（供截图/调试）：`?demo=1` 自动加载 `data/demo.json`；`?dark=1` 强制深色；`?tab=dust|synth|rank|data` 初始卡片滚动定位/展开。
+- 特殊 URL 参数（供截图/调试）：`?demo=1` 自动加载 `data/demo.json`；`?dark=1` 强制深色；`?tab=dust|synth|rank|data` 初始卡片滚动定位/展开；`?uid=<UID>` 启动后自动拉取该 UID（C# 在 `enkaFetch` 时优先命中磁盘缓存）；`?shot=1` 表示处于 C# 截图模式（此时窗口为 1:1 像素、需要尽快渲染完并发 `screenshotReady`）。
 
 ### 6.5 文案要求
 - 全中文；术语与规范一致：启圣之尘、祝圣之霜、重塑、定向合成、保底、胜率、正收益截断期望、等价节省体力、加权有效词条、实战面板稀释。
